@@ -108,3 +108,4 @@ Les tests créent de vraies commandes dans la base **locale**. Ne jamais les poi
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
 | 04/11/2026 | 1.0 | **33/33 réussis** (2 min 36) | Chrome visible ; 4 anomalies trouvées et corrigées pendant la recette : ancien panier avec article retiré de la vente, photo qui ne suivait pas la couleur, compteur du panier non mis à jour, cache catalogue de 5 min après une modification admin |
+| 04/11/2026 | 1.0 | **33/33 réussis** (1 min 24) | Chrome visible, cas admin inclus ; suite e2e historique : 8 réussis, 6 sautés (doublons iPhone prévus) ; aucune anomalie, produits remis à l'identique |
