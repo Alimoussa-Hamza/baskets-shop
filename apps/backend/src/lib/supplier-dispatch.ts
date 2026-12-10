@@ -4,7 +4,8 @@ import { SUPPLIER_MODULE } from "../modules/supplier"
 import type SupplierModuleService from "../modules/supplier/service"
 import { costTotalCents, groupLinesBySupplier, type OrderLine, type SupplierLine, type VariantSourcing } from "./supplier-lines"
 import { createCjOrder } from "./cj"
-import { purchaseOrder, shipmentNotice } from "./emails"
+import { purchaseOrder, shipmentNotice, shopOf } from "./emails"
+import { describePersonalization } from "./personalization"
 
 const COUNTRY_NAMES: Record<string, string> = { fr: "France", be: "Belgique", lu: "Luxembourg", de: "Allemagne", es: "Espagne", it: "Italie" }
 
@@ -14,11 +15,14 @@ async function loadOrder(container: MedusaContainer, orderId: string) {
     entity: "order",
     fields: [
       "id", "display_id", "email", "items.id", "items.title", "items.variant_title", "items.quantity",
-      "items.variant_id", "items.variant.sku", "shipping_address.*",
+      "items.variant_id", "items.variant.sku", "items.metadata", "shipping_address.*", "sales_channel.metadata",
     ],
     filters: { id: orderId },
   })
-  return data[0] as unknown as ({ id: string; display_id: number; email: string | null; items: OrderLine[]; shipping_address: Record<string, string | null> | null }) | undefined
+  return data[0] as unknown as ({
+    id: string; display_id: number; email: string | null; items: OrderLine[]; shipping_address: Record<string, string | null> | null
+    sales_channel?: { metadata?: Record<string, unknown> | null } | null
+  }) | undefined
 }
 
 /** Une commande fournisseur par fournisseur concerné. Idempotent : un fournisseur déjà traité pour cette commande est ignoré. */
@@ -75,7 +79,7 @@ export async function dispatchSupplierOrder(container: MedusaContainer, spoId: s
     } else {
       if (!process.env.SMTP_HOST) throw new Error("SMTP non configuré : bon de commande non envoyé")
       const mail = purchaseOrder({
-        reference: spo.id, orderDisplayId: Number(order.display_id), lines,
+        reference: spo.id, orderDisplayId: Number(order.display_id), lines, shop: shopOf(order.sales_channel),
         address: { name, phone: a.phone, lines: [a.address_1, a.address_2, `${a.postal_code ?? ""} ${a.city ?? ""}`.trim(), COUNTRY_NAMES[cc] ?? cc.toUpperCase()].filter((x): x is string => !!x) },
       })
       await container.resolve(Modules.NOTIFICATION).createNotifications({
@@ -101,8 +105,11 @@ export async function markSupplierOrderShipped(container: MedusaContainer, spoId
   const order = await loadOrder(container, spo.order_id)
   if (order?.email && process.env.SMTP_HOST) {
     const lines = ((spo.lines as { lines?: SupplierLine[] } | null)?.lines ?? [])
-    const mail = shipmentNotice({ orderDisplayId: Number(order.display_id), carrier: tracking.carrier, trackingNumber: tracking.number,
-      items: lines.map((l) => `${l.quantity} × ${l.title}${l.variant ? ` (${l.variant})` : ""}`) })
+    const mail = shipmentNotice({ orderDisplayId: Number(order.display_id), carrier: tracking.carrier, trackingNumber: tracking.number, shop: shopOf(order.sales_channel),
+      items: lines.map((l) => ({
+        text: `${l.quantity} × ${l.title}${l.variant ? ` (${l.variant})` : ""}`,
+        personalization: l.personalization ? describePersonalization({ personalized: true, ...l.personalization }) : null,
+      })) })
     await container.resolve(Modules.NOTIFICATION).createNotifications({
       to: order.email, channel: "email", template: "order-shipped", content: mail, data: { supplier_order_id: spo.id },
       provider_data: process.env.SHOP_NOTIFY_EMAIL ? { bcc: process.env.SHOP_NOTIFY_EMAIL } : undefined,

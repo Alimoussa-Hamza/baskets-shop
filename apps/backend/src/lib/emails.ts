@@ -1,5 +1,8 @@
 // Modèles d'e-mails transactionnels. Texte brut + HTML simple (sans image externe ni pixel de suivi :
 // aucun traceur dans les e-mails transactionnels).
+import { describePersonalization } from "./personalization"
+import type { LinePersonalizationSnapshot } from "./supplier-lines"
+
 export type Mail = { subject: string; html: string; text: string }
 
 const esc = (s: unknown) =>
@@ -7,16 +10,36 @@ const esc = (s: unknown) =>
 export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n)
 const paris = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Paris" }).format(d)
 
-const SHOP = process.env.SHOP_NAME ?? "SNEAKR"
+// Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name et
+// metadata.legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE.
+export type Shop = { name: string; legal: string }
 // Identité légale de l'éditeur : à compléter une fois le statut et l'immatriculation connus.
-const LEGAL = process.env.SHOP_LEGAL_LINE ?? "[Raison sociale, SIRET et adresse à compléter avant le lancement]"
+const DEFAULT_SHOP: Shop = {
+  name: process.env.SHOP_NAME ?? "SNEAKR",
+  legal: process.env.SHOP_LEGAL_LINE ?? "[Raison sociale, SIRET et adresse à compléter avant le lancement]",
+}
+export function shopOf(channel?: { metadata?: Record<string, unknown> | null } | null): Shop {
+  const m = channel?.metadata ?? {}
+  const s = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
+  return { name: s(m.brand_name, DEFAULT_SHOP.name), legal: s(m.legal_line, DEFAULT_SHOP.legal) }
+}
 
-const wrap = (title: string, body: string) => `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#111;max-width:560px;margin:auto;padding:16px">
+const wrap = (title: string, body: string, shop: Shop = DEFAULT_SHOP) => `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#111;max-width:560px;margin:auto;padding:16px">
 <h1 style="font-size:20px">${esc(title)}</h1>${body}
-<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#555">${esc(SHOP)} · ${esc(LEGAL)}</p></body></html>`
+<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#555">${esc(shop.name)} · ${esc(shop.legal)}</p></body></html>`
+
+// Rétractation : rappel adapté au contenu de la commande (articles personnalisés exclus, L221-28, 3°)
+const WITHDRAWAL_ALL = "Droit de rétractation : vous disposez de 14 jours à compter de la réception pour renoncer à votre achat, depuis la page « Renoncer au contrat ici » du site, sans compte."
+const WITHDRAWAL_SOME = "Droit de rétractation : 14 jours à compter de la réception pour les articles non personnalisés, depuis la page « Renoncer au contrat ici » du site. Les articles personnalisés ne peuvent pas faire l'objet d'une rétractation (article L221-28, 3° du Code de la consommation) ; un défaut ou une erreur de notre part reste couvert par la garantie légale de conformité."
+const WITHDRAWAL_NONE = "Vos articles étant personnalisés, ils ne peuvent pas faire l'objet d'une rétractation (article L221-28, 3° du Code de la consommation). Un défaut ou une erreur de notre part reste couvert par la garantie légale de conformité : contactez-nous."
+const withdrawalNotice = (items: { personalization?: string | null }[]) => {
+  const n = items.filter((i) => i.personalization).length
+  return n === 0 ? WITHDRAWAL_ALL : n === items.length ? WITHDRAWAL_NONE : WITHDRAWAL_SOME
+}
 
 export type WithdrawalAckData = {
   reference: string; orderDisplayId: number; acknowledgedAt: Date; scope: "full" | "partial"; itemTitles: string[]
+  shop?: Shop
 }
 
 /** Accusé de réception de rétractation : support durable avec date et heure (service-public F23455). */
@@ -36,74 +59,80 @@ export function withdrawalAck(d: WithdrawalAckData): Mail {
 <tr><td style="padding:4px 12px 4px 0;color:#555">Référence</td><td>${esc(d.reference)}</td></tr>
 <tr><td style="padding:4px 12px 4px 0;color:#555">Commande</td><td>n° ${esc(d.orderDisplayId)}</td></tr></table>
 <p>Articles concernés :</p><ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-<p>Conservez cet e-mail. Nous reviendrons vers vous pour les modalités de retour et de remboursement.</p>`)
+<p>Conservez cet e-mail. Nous reviendrons vers vous pour les modalités de retour et de remboursement.</p>`, d.shop)
   return { subject, html, text }
 }
 
 export type PurchaseOrderData = {
   reference: string; orderDisplayId: number
-  lines: { title: string; variant: string | null; sku: string | null; quantity: number }[]
+  lines: { title: string; variant: string | null; sku: string | null; quantity: number; personalization?: LinePersonalizationSnapshot | null }[]
   address: { name: string; lines: string[]; phone?: string | null }
+  shop?: Shop
 }
 
 /** Bon de commande dropshipping envoyé au fournisseur (expédition directe au client, sans facture ni prix dans le colis). */
 export function purchaseOrder(d: PurchaseOrderData): Mail {
   const subject = `Bon de commande ${d.reference} – expédition directe au client`
-  const rows = d.lines.map((l) => `${l.quantity} × ${l.title}${l.variant ? ` (${l.variant})` : ""}${l.sku ? ` – réf. ${l.sku}` : ""}`)
+  const custom = (l: PurchaseOrderData["lines"][number]) => (l.personalization ? describePersonalization({ personalized: true, ...l.personalization }) : null)
+  const rows = d.lines.map((l) => `${l.quantity} × ${l.title}${l.variant ? ` (${l.variant})` : ""}${l.sku ? ` – réf. ${l.sku}` : ""}${custom(l) ? `\n    ${custom(l)}` : ""}`)
+  const hasCustom = d.lines.some((l) => l.personalization)
   const addr = [d.address.name, ...d.address.lines, d.address.phone ? `Tél. ${d.address.phone}` : ""].filter(Boolean)
   const text = [
     `Bonjour,`, ``, `Merci d'expédier la commande suivante directement au client.`, ``,
     `Notre référence : ${d.reference} (commande boutique n° ${d.orderDisplayId})`, ``, ...rows, ``,
+    ...(hasCustom ? [`Personnalisation : merci de respecter exactement l'orthographe, les accents et les traits d'union indiqués.`, ``] : []),
     `Adresse de livraison :`, ...addr, ``,
     `Merci de ne joindre ni facture ni prix dans le colis, et de nous répondre avec le numéro de suivi et le transporteur dès l'expédition.`,
   ].join("\n")
   const html = wrap(subject, `
 <p>Bonjour,</p><p>Merci d'expédier la commande suivante <strong>directement au client</strong>.</p>
 <p>Notre référence : <strong>${esc(d.reference)}</strong> (commande boutique n° ${esc(d.orderDisplayId)})</p>
-<table style="border-collapse:collapse;font-size:14px">${d.lines.map((l) => `<tr><td style="padding:4px 12px 4px 0">${esc(l.quantity)} ×</td><td style="padding:4px 12px 4px 0">${esc(l.title)}${l.variant ? ` (${esc(l.variant)})` : ""}</td><td style="color:#555">${l.sku ? `réf. ${esc(l.sku)}` : ""}</td></tr>`).join("")}</table>
+<table style="border-collapse:collapse;font-size:14px">${d.lines.map((l) => `<tr><td style="padding:4px 12px 4px 0;vertical-align:top">${esc(l.quantity)} ×</td><td style="padding:4px 12px 4px 0">${esc(l.title)}${l.variant ? ` (${esc(l.variant)})` : ""}${custom(l) ? `<br><strong>${esc(custom(l))}</strong>` : ""}</td><td style="color:#555;vertical-align:top">${l.sku ? `réf. ${esc(l.sku)}` : ""}</td></tr>`).join("")}</table>
+${hasCustom ? `<p><strong>Personnalisation :</strong> merci de respecter exactement l'orthographe, les accents et les traits d'union indiqués.</p>` : ""}
 <p>Adresse de livraison :<br>${addr.map(esc).join("<br>")}</p>
-<p>Merci de ne joindre ni facture ni prix dans le colis, et de nous répondre avec le numéro de suivi et le transporteur dès l'expédition.</p>`)
+<p>Merci de ne joindre ni facture ni prix dans le colis, et de nous répondre avec le numéro de suivi et le transporteur dès l'expédition.</p>`, d.shop)
   return { subject, html, text }
 }
 
-export type ShipmentData = { orderDisplayId: number; carrier?: string | null; trackingNumber: string; items: string[] }
+export type ShipmentData = { orderDisplayId: number; carrier?: string | null; trackingNumber: string; items: { text: string; personalization?: string | null }[]; shop?: Shop }
 
 export function shipmentNotice(d: ShipmentData): Mail {
   const subject = `Votre commande n° ${d.orderDisplayId} est en route`
   const via = d.carrier ? ` avec ${d.carrier}` : ""
+  const notice = withdrawalNotice(d.items)
   const text = [
     `Bonne nouvelle : votre colis est parti${via}.`, ``, `Numéro de suivi : ${d.trackingNumber}`, ``,
-    `Contenu du colis :`, ...d.items.map((i) => `- ${i}`), ``,
-    `Droit de rétractation : 14 jours à compter de la réception, depuis la page « Renoncer au contrat ici » du site.`,
+    `Contenu du colis :`, ...d.items.map((i) => `- ${i.text}${i.personalization ? ` (${i.personalization})` : ""}`), ``, notice,
   ].join("\n")
   const html = wrap(`Votre commande n° ${d.orderDisplayId} est en route`, `
 <p>Bonne nouvelle : votre colis est parti${esc(via)}.</p>
 <p>Numéro de suivi : <strong>${esc(d.trackingNumber)}</strong></p>
-<p>Contenu du colis :</p><ul>${d.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
-<p style="font-size:13px">Droit de rétractation : 14 jours à compter de la réception, depuis la page « Renoncer au contrat ici » du site.</p>`)
+<p>Contenu du colis :</p><ul>${d.items.map((i) => `<li>${esc(i.text)}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
+<p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
 }
 
 export type OrderMailData = {
-  displayId: number; items: { title: string; variant?: string | null; quantity: number; total: number }[]
+  displayId: number; items: { title: string; variant?: string | null; quantity: number; total: number; personalization?: string | null }[]
   shippingName?: string; shippingTotal: number; taxTotal: number; total: number
   address?: string
+  shop?: Shop
 }
 
 export function orderConfirmation(d: OrderMailData): Mail {
   const subject = `Confirmation de votre commande n° ${d.displayId}`
-  const lines = d.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""} – ${eur(i.total)}`)
+  const lines = d.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""} – ${eur(i.total)}${i.personalization ? `\n    ${i.personalization}` : ""}`)
+  const notice = withdrawalNotice(d.items)
   const text = [
     `Merci pour votre commande n° ${d.displayId}.`, ``, ...lines,
     `${d.shippingName ?? "Livraison"} : ${eur(d.shippingTotal)}`,
     `Total TTC : ${eur(d.total)} (dont TVA ${eur(d.taxTotal)})`, ``,
-    d.address ? `Adresse de livraison : ${d.address}` : ``, ``,
-    `Droit de rétractation : vous disposez de 14 jours à compter de la réception pour renoncer à votre achat, depuis la page « Renoncer au contrat ici » du site, sans compte.`,
+    d.address ? `Adresse de livraison : ${d.address}` : ``, ``, notice,
   ].join("\n")
   const html = wrap(`Merci pour votre commande n° ${d.displayId}`, `
-<ul>${d.items.map((i) => `<li>${esc(i.quantity)} × ${esc(i.title)}${i.variant ? ` (${esc(i.variant)})` : ""} – ${esc(eur(i.total))}</li>`).join("")}</ul>
+<ul>${d.items.map((i) => `<li>${esc(i.quantity)} × ${esc(i.title)}${i.variant ? ` (${esc(i.variant)})` : ""} – ${esc(eur(i.total))}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
 <p>${esc(d.shippingName ?? "Livraison")} : ${esc(eur(d.shippingTotal))}<br><strong>Total TTC : ${esc(eur(d.total))}</strong> (dont TVA ${esc(eur(d.taxTotal))})</p>
 ${d.address ? `<p>Adresse de livraison : ${esc(d.address)}</p>` : ""}
-<p style="font-size:13px">Droit de rétractation : vous disposez de 14 jours à compter de la réception pour renoncer à votre achat, depuis la page « Renoncer au contrat ici » du site, sans compte.</p>`)
+<p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
 }

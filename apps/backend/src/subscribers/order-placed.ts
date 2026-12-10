@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { orderConfirmation } from "../lib/emails"
+import { orderConfirmation, shopOf } from "../lib/emails"
+import { describePersonalization } from "../lib/personalization"
 
 // Confirmation de commande au client (copie cachée à la boutique).
 export default async function handler({ event, container }: SubscriberArgs<{ id: string }>) {
@@ -12,7 +13,7 @@ export default async function handler({ event, container }: SubscriberArgs<{ id:
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "email", "total", "tax_total", "shipping_total", "items.title", "items.variant_title", "items.quantity", "items.total", "shipping_methods.name", "shipping_address.*"],
+    fields: ["id", "display_id", "email", "total", "tax_total", "shipping_total", "items.title", "items.variant_title", "items.quantity", "items.total", "items.metadata", "shipping_methods.name", "shipping_address.*", "sales_channel.metadata"],
     filters: { id: event.data.id },
   })
   const o = data[0]
@@ -20,7 +21,8 @@ export default async function handler({ event, container }: SubscriberArgs<{ id:
   const a = o.shipping_address
   const mail = orderConfirmation({
     displayId: Number(o.display_id),
-    items: (o.items ?? []).map((i: any) => ({ title: i.title, variant: i.variant_title, quantity: Number(i.quantity), total: Number(i.total) })),
+    items: (o.items ?? []).map((i: any) => ({ title: i.title, variant: i.variant_title, quantity: Number(i.quantity), total: Number(i.total), personalization: describePersonalization(i.metadata) })),
+    shop: shopOf(o.sales_channel as { metadata?: Record<string, unknown> | null } | null),
     shippingName: o.shipping_methods?.[0]?.name, shippingTotal: Number(o.shipping_total), taxTotal: Number(o.tax_total), total: Number(o.total),
     address: a ? [`${a.first_name ?? ""} ${a.last_name ?? ""}`.trim(), a.address_1, `${a.postal_code ?? ""} ${a.city ?? ""}`.trim()].filter(Boolean).join(", ") : undefined,
   })

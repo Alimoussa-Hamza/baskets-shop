@@ -21,6 +21,21 @@ test("répartit les lignes par fournisseur selon la table supplier_variant", () 
   assert.deepEqual(unassigned.map((l) => l.id), ["l4", "l5"])
 })
 
+test("la personnalisation suit la ligne jusqu'à l'atelier, une ligne par prénom", () => {
+  const sourcing = new Map([["v1", { supplier_id: "sup_atelier", sku: "DA-DUO-SAUGE", cost_cents: 1800 }]])
+  const meta = (name: string) => ({ personalized: true, child_first_name: name, motif: "ourson", font_style: "douce", other: "ignoré" })
+  const { bySupplier } = groupLinesBySupplier([
+    { id: "l1", title: "Duo", quantity: 1, variant_id: "v1", metadata: meta("Léo") },
+    { id: "l2", title: "Duo", quantity: 1, variant_id: "v1", metadata: meta("Chloé") },
+    { id: "l3", title: "Duo", quantity: 1, variant_id: "v1", metadata: { child_first_name: "non validé" } }, // pas passé par la validation
+  ], sourcing)
+  assert.deepEqual(bySupplier.get("sup_atelier")!.map((l) => l.personalization), [
+    { child_first_name: "Léo", motif: "ourson", font_style: "douce" },
+    { child_first_name: "Chloé", motif: "ourson", font_style: "douce" },
+    null,
+  ])
+})
+
 test("coût total : null dès qu'un prix d'achat manque", () => {
   const line = (q: number, c: number | null) => ({ line_item_id: "x", title: "x", variant: null, sku: null, quantity: q, unit_cost_cents: c })
   assert.equal(costTotalCents([line(2, 3800), line(1, 2500)]), 10100)

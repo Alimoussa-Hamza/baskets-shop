@@ -1,13 +1,14 @@
 import { defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { z } from "zod"
-import { createLimiter } from "../lib/rate-limit"
+import { readConfig } from "../lib/personalization"
+import { createLimiter, type Limiter } from "../lib/rate-limit"
 
-const limiter = createLimiter(10, 60_000) // 10 requêtes / minute / IP sur les formulaires publics
+const ipOf = (req: MedusaRequest) => (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() || req.ip || "unknown"
 
-const rateLimit = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
-  const ip = (req.headers["x-forwarded-for"] as string | undefined)?.split(",")[0]?.trim() || req.ip || "unknown"
-  const r = limiter(ip)
+const limitWith = (limiter: Limiter) => (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  const r = limiter(ipOf(req))
   if (!r.allowed) {
     res.setHeader("Retry-After", String(r.retryAfterSec))
     res.status(429).json({ message: "Trop de requêtes, réessayez dans un instant." })
@@ -15,6 +16,47 @@ const rateLimit = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunc
   }
   next()
 }
+
+const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute / IP sur les formulaires publics
+const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
+
+// Les métadonnées d'une ligne portent la personnalisation validée (et l'exclusion de la rétractation, L221-28) :
+// seule la route /personalized-items peut les écrire. Les routes standard de Medusa les refusent, et refusent
+// les produits personnalisables, pour qu'aucune saisie non validée n'arrive jusqu'à l'atelier.
+async function hasPersonalizable(req: MedusaRequest, variantIds: string[]) {
+  if (!variantIds.length) return false
+  const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "product_variant", fields: ["id", "product.metadata"], filters: { id: variantIds },
+  })
+  return data.some((v) => readConfig(v.product?.metadata as Record<string, unknown> | undefined) !== null)
+}
+
+const guardStandardLineItems = async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+  const body = (req.body ?? {}) as { metadata?: unknown; variant_id?: unknown; items?: { metadata?: unknown; variant_id?: unknown }[] }
+  const items = Array.isArray(body.items) ? body.items : [body]
+  if (items.some((i) => i?.metadata !== undefined && i?.metadata !== null)) {
+    res.status(400).json({ message: "Métadonnées d'article non autorisées." })
+    return
+  }
+  const ids = items.map((i) => i?.variant_id).filter((v): v is string => typeof v === "string")
+  if (await hasPersonalizable(req, ids)) {
+    res.status(400).json({ message: "Cet article se personnalise : utilisez l'ajout personnalisé." })
+    return
+  }
+  next()
+}
+
+export const PersonalizedItemSchema = z.object({
+  variant_id: z.string().max(64),
+  quantity: z.number().int().min(1).max(10).default(1),
+  // Contenu vérifié par lib/personalization selon la configuration du produit
+  personalization: z.object({
+    child_first_name: z.string().max(100).optional(),
+    motif: z.string().max(40).optional(),
+    font_style: z.string().max(40).optional(),
+    gift_note: z.string().max(500).optional(),
+  }).strict(),
+}).strict()
 
 export const StartWithdrawalSchema = z.object({
   order_display_id: z.number().int().positive(),
@@ -86,5 +128,9 @@ export default defineMiddlewares({
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
     { matcher: "/store/withdrawals/start", method: "POST", middlewares: [rateLimit, validateAndTransformBody(StartWithdrawalSchema)] },
     { matcher: "/store/withdrawals/confirm", method: "POST", middlewares: [rateLimit, validateAndTransformBody(ConfirmWithdrawalSchema)] },
+    { matcher: "/store/carts/:id/personalized-items", method: "POST", middlewares: [cartRateLimit, validateAndTransformBody(PersonalizedItemSchema)] },
+    { matcher: "/store/carts", method: "POST", middlewares: [guardStandardLineItems] },
+    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [guardStandardLineItems] },
+    { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [guardStandardLineItems] },
   ],
 })

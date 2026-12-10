@@ -8,16 +8,31 @@ export const LEGACY_SUPPLIER_METADATA = { supplier_id: "", supplier_sku: "", sup
 export type OrderLine = {
   id: string; title: string; variant_title?: string | null; quantity: number | string
   variant_id?: string | null; variant?: { sku?: string | null } | null
+  metadata?: Record<string, unknown> | null
 }
 
 /** Ligne de la table supplier_variant, indexée par variant_id. */
 export type VariantSourcing = { supplier_id: string; sku: string | null; cost_cents: number | null }
 
+/** Instructions de fabrication (voir lib/personalization), recopiées telles quelles pour l'atelier. */
+export type LinePersonalizationSnapshot = { child_first_name?: string; motif?: string; font_style?: string; gift_note?: string }
+
 export type SupplierLine = {
   line_item_id: string; title: string; variant: string | null; sku: string | null; quantity: number; unit_cost_cents: number | null
+  personalization?: LinePersonalizationSnapshot | null
 }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
+
+function personalizationOf(meta: Record<string, unknown> | null | undefined): LinePersonalizationSnapshot | null {
+  if (meta?.personalized !== true) return null
+  const snap: LinePersonalizationSnapshot = {}
+  for (const k of ["child_first_name", "motif", "font_style", "gift_note"] as const) {
+    const v = str(meta[k])
+    if (v) snap[k] = v
+  }
+  return snap
+}
 
 export function groupLinesBySupplier(items: OrderLine[], sourcing: Map<string, VariantSourcing>): { bySupplier: Map<string, SupplierLine[]>; unassigned: OrderLine[] } {
   const bySupplier = new Map<string, SupplierLine[]>()
@@ -30,6 +45,7 @@ export function groupLinesBySupplier(items: OrderLine[], sourcing: Map<string, V
       line_item_id: it.id, title: it.title, variant: it.variant_title ?? null,
       sku: str(src.sku) ?? str(it.variant?.sku), quantity: Number(it.quantity),
       unit_cost_cents: Number.isFinite(cost) && cost > 0 ? Math.round(cost) : null,
+      personalization: personalizationOf(it.metadata),
     }
     bySupplier.set(src.supplier_id, [...(bySupplier.get(src.supplier_id) ?? []), line])
   }
