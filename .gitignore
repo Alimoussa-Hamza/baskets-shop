@@ -2,6 +2,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.douceur.example
 .medusa/
 .next/
 dist/
@@ -14,3 +15,6 @@ playwright-report/
 test-results/
 qa-report/
 qa-results/
+
+# Build du 2e site (Douceur d'Atelier, port 8001)
+.next-douceur/

@@ -8,6 +8,8 @@ import { eur } from "@/lib/catalog"
 import type { CartItem } from "@/lib/cart-data"
 import { ProductImage } from "./product-image"
 import { CART_CHANGED } from "./cart-link"
+import { BRAND } from "@/lib/brand"
+import { personalizationLines } from "@/lib/personalization"
 
 export function CartLines({ items }: { items: CartItem[] }) {
   const router = useRouter()
@@ -24,20 +26,21 @@ export function CartLines({ items }: { items: CartItem[] }) {
       <ul className="divide-y divide-line border-y border-line">
         {items.map((i) => (
           <li key={i.id} className="flex gap-4 py-6">
-            <div className="relative h-32 w-28 shrink-0 overflow-hidden rounded-[8px]"><ProductImage src={i.thumbnail ?? null} alt={i.title} color={i.variant_title?.split(" / ")[1]} sizes="112px" /></div>
+            <div className="relative h-32 w-28 shrink-0 overflow-hidden rounded-[8px]"><ProductImage src={i.thumbnail ?? null} alt={i.title} color={BRAND.hasSizes ? i.variant_title?.split(" / ")[1] : i.variant_title} handle={i.product_handle} sizes="112px" /></div>
             <div className="flex flex-1 flex-col">
               <div className="flex justify-between gap-4">
                 <div>
                   <h2 className="font-display text-lg font-semibold">{i.title}</h2>
-                  <p className="text-sm text-muted">Pointure / couleur : {i.variant_title}</p>
+                  <p className="text-sm text-muted">{BRAND.hasSizes ? "Pointure / couleur" : "Coloris"} : {i.variant_title}</p>
+                  {personalizationLines(i.metadata).map((l) => <p key={l} className="text-sm">{l}</p>)}
                 </div>
                 <p className="whitespace-nowrap font-medium">{eur(i.total)}</p>
               </div>
               <div className="mt-auto flex items-center justify-between pt-4">
                 <div className="inline-flex items-center rounded-[8px] border border-line bg-white" role="group" aria-label={`Quantité de ${i.title}`}>
-                  <button type="button" className="h-11 w-11" aria-label="Retirer une paire" disabled={pending} onClick={() => change(i.id, i.quantity - 1)}>−</button>
+                  <button type="button" className="h-11 w-11" aria-label={BRAND.hasSizes ? "Retirer une paire" : "Retirer un article"} disabled={pending} onClick={() => change(i.id, i.quantity - 1)}>−</button>
                   <span className="w-10 text-center" aria-live="polite">{i.quantity}</span>
-                  <button type="button" className="h-11 w-11" aria-label="Ajouter une paire" disabled={pending || i.quantity >= 10} onClick={() => change(i.id, i.quantity + 1)}>+</button>
+                  <button type="button" className="h-11 w-11" aria-label={BRAND.hasSizes ? "Ajouter une paire" : "Ajouter un article"} disabled={pending || i.quantity >= 10} onClick={() => change(i.id, i.quantity + 1)}>+</button>
                 </div>
                 <button type="button" className="min-h-11 px-2 text-sm font-medium uppercase tracking-wide text-muted hover:text-danger" disabled={pending} onClick={() => change(i.id, 0)}>Supprimer</button>
               </div>

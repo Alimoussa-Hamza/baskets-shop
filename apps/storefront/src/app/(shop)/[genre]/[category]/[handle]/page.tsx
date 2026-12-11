@@ -12,6 +12,10 @@ import { JsonLd } from "@/components/json-ld"
 import { SITE_URL } from "@/lib/site"
 import { productJsonLd, breadcrumbJsonLd } from "@/lib/jsonld"
 import { pageMeta } from "@/lib/seo"
+import { BRAND } from "@/lib/brand"
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/site"
+import { readConfig } from "@/lib/personalization"
+import { MadeToOrderProduct, type MadeVariant } from "@/components/made-to-order-product"
 
 export const revalidate = 300
 
@@ -31,8 +35,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await getProduct(handle)
   if (!p) return {}
   return pageMeta({
-    title: `${p.title} – ${p.subtitle ?? "Baskets"}`,
-    description: `${p.title} à ${eur(minPrice(p))} : tailles ${GENRES[genreSlug(p.metadata?.gender)].label.toLowerCase()}, livraison ${deliveryDays(p.metadata)} jours ouvrés, retours sous 14 jours.`,
+    title: `${p.title} – ${p.subtitle ?? BRAND.tagline}`,
+    description: BRAND.hasSizes
+      ? `${p.title} à ${eur(minPrice(p))} : tailles ${GENRES[genreSlug(p.metadata?.gender)].label.toLowerCase()}, livraison ${deliveryDays(p.metadata)} jours ouvrés, retours sous 14 jours.`
+      : `${p.title} à ${eur(minPrice(p))} : ${p.subtitle ?? BRAND.tagline}. Fabrication et livraison en ${deliveryDays(p.metadata)} jours ouvrés.`,
     path: productPath(p),
     images: (p.images ?? []).map((i) => i.url).slice(0, 1),
   })
@@ -51,6 +57,8 @@ export default async function ProductPage({ params }: P) {
   })
   const g = GENRES[genre]
   const catLabel = CATEGORY_LABEL[category] ?? category
+  // Article sans pointures (fabriqué à la commande, éventuellement personnalisé) : parcours dédié
+  if (!p.options?.some((o) => o.title === "Taille")) return <MadeToOrderPage p={p} genre={genre} category={category} catLabel={catLabel} canonical={canonical} />
   const fit = typeof p.metadata?.fit_note === "string" ? p.metadata.fit_note : undefined
   const brand = typeof p.metadata?.brand === "string" ? p.metadata.brand : "—"
   const others = (await listProducts()).filter((o) => o.id !== p.id && o.metadata?.gender === p.metadata?.gender).slice(0, 4)
@@ -109,6 +117,73 @@ export default async function ProductPage({ params }: P) {
       {others.length > 0 && (
         <section aria-labelledby="similaires" className="mt-16">
           <h2 id="similaires" className="text-2xl font-semibold">Vous aimerez aussi</h2>
+          <ul className="gallery mt-6 grid-cols-2 lg:grid-cols-4">{others.map((o) => <li key={o.id}><ProductCard c={toCard(o)} /></li>)}</ul>
+        </section>)}
+    </>
+  )
+}
+
+type MP = { p: NonNullable<Awaited<ReturnType<typeof getProduct>>>; genre: string; category: string; catLabel: string; canonical: string }
+
+async function MadeToOrderPage({ p, genre, category, catLabel, canonical }: MP) {
+  const g = GENRES[genre]
+  const config = readConfig(p.metadata)
+  const variants: MadeVariant[] = (p.variants ?? []).flatMap((v) => {
+    const color = optionValue(v, "Couleur") ?? v.title; const price = v.calculated_price?.calculated_amount
+    return typeof price === "number" ? [{ id: v.id, color, price }] : []
+  })
+  const text = (k: string) => (typeof p.metadata?.[k] === "string" && (p.metadata[k] as string).trim() ? (p.metadata[k] as string) : null)
+  const delivery = deliveryDays(p.metadata)
+  const others = (await listProducts()).filter((o) => o.id !== p.id).slice(0, 4)
+  const detail = "border-t border-line py-4"
+  return (
+    <>
+      <JsonLd data={productJsonLd({
+        name: p.title, description: p.description ?? p.title, images: (p.images ?? []).map((i) => i.url), brand: BRAND.name, sku: p.variants?.[0]?.sku ?? p.id,
+        priceEur: minPrice(p), inStock: variants.length > 0, url: `${SITE_URL}${canonical}`,
+      })} />
+      <JsonLd data={breadcrumbJsonLd([
+        { name: "Accueil", url: SITE_URL }, { name: g.label, url: `${SITE_URL}/${genre}` },
+        { name: catLabel, url: `${SITE_URL}/${genre}/${category}` }, { name: p.title, url: `${SITE_URL}${canonical}` }])} />
+      <nav aria-label="Fil d'Ariane" className="text-sm text-muted">
+        <Link href="/" className="hover:text-accent">Accueil</Link> <span aria-hidden="true">›</span>{" "}
+        <Link href={`/${genre}`} className="hover:text-accent">{g.label}</Link> <span aria-hidden="true">›</span>{" "}
+        <Link href={`/${genre}/${category}`} className="hover:text-accent">{catLabel}</Link> <span aria-hidden="true">›</span> <span className="text-ink">{p.title}</span>
+      </nav>
+
+      <MadeToOrderProduct title={p.title} subtitle={p.subtitle} handle={p.handle} variants={variants} config={config} delivery={delivery} freeShippingFrom={FREE_SHIPPING_THRESHOLD}>
+        <div className="mt-8 text-sm">
+          <details open className={detail}><summary className="cursor-pointer font-medium">Description</summary>
+            <p className="mt-3 text-muted">{p.description ?? "Description à rédiger."}</p></details>
+          {(text("composition") || text("care")) && (
+            <details className={detail}><summary className="cursor-pointer font-medium">Composition et entretien</summary>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                {text("composition") && <><dt className="text-muted">Composition</dt><dd>{text("composition")}</dd></>}
+                {text("care") && <><dt className="text-muted">Entretien</dt><dd>{text("care")}</dd></>}
+              </dl></details>)}
+          {text("safety") && (
+            <details className={detail}><summary className="cursor-pointer font-medium">Sécurité de l'enfant</summary>
+              <p className="mt-3 text-muted">{text("safety")}</p></details>)}
+          <details className={detail}><summary className="cursor-pointer font-medium">Fabrication, livraison et retours</summary>
+            <p className="mt-3 text-muted">
+              Fabriqué à la commande, puis livré en France : {delivery} jours ouvrés au total. Livraison offerte dès {eur(FREE_SHIPPING_THRESHOLD)} d'achat.{" "}
+              {config
+                ? "Un article personnalisé ne peut pas faire l'objet d'une rétractation (article L221-28, 3° du Code de la consommation) ; s'il arrive abîmé ou avec une erreur de notre part, nous le remplaçons (garantie légale de conformité)."
+                : <>Vous disposez de 14 jours après réception pour vous rétracter : <Link href="/retractation" className="link">renoncer au contrat ici</Link>.</>}
+            </p></details>
+          <details className={detail}><summary className="cursor-pointer font-medium">Informations sur le produit</summary>
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+              <dt className="text-muted">Marque</dt><dd>{BRAND.name}</dd>
+              <dt className="text-muted">Référence</dt><dd>{p.variants?.[0]?.sku ?? "—"}</dd>
+              <dt className="text-muted">Responsable dans l'UE</dt><dd>{BRAND.legal.gpsrResponsible}</dd>
+              <dt className="text-muted">Contact</dt><dd>{BRAND.legal.contactEmail}</dd>
+            </dl></details>
+        </div>
+      </MadeToOrderProduct>
+
+      {others.length > 0 && (
+        <section aria-labelledby="similaires" className="mt-20">
+          <h2 id="similaires" className="text-2xl">Pour compléter</h2>
           <ul className="gallery mt-6 grid-cols-2 lg:grid-cols-4">{others.map((o) => <li key={o.id}><ProductCard c={toCard(o)} /></li>)}</ul>
         </section>)}
     </>

@@ -1,11 +1,15 @@
 import type { Product, Variant } from "./medusa"
+import { BRAND, type Rayon } from "./brand"
+import { FABRIC } from "./personalization"
 
 export type Gender = "female" | "male"
-export const GENRES: Record<string, { gender: Gender; label: string }> = {
-  // Niche unique : baskets réhaussantes pour homme. Les anciens rayons femme/homme sont en brouillon dans l'admin.
-  "baskets-rehaussantes": { gender: "male", label: "Baskets réhaussantes" },
-}
+// Rayons de la marque (lib/brand.ts). Un rayon sans genre contient tous les produits du canal de vente.
+export const GENRES: Record<string, Rayon> = BRAND.rayons
 export const genreSlug = (g?: unknown) => Object.keys(GENRES).find((k) => GENRES[k].gender === g) ?? Object.keys(GENRES)[0]
+export const inRayon = (p: Product, r: Rayon) => !r.gender || p.metadata?.gender === r.gender
+
+/** Quantité vendable : un article fabriqué à la commande (stock non géré) est toujours disponible. */
+export const availableQty = (v: Variant) => (v.manage_inventory === false ? 99 : v.inventory_quantity ?? 0)
 
 export const COLOR_HEX: Record<string, string> = {
   Noir: "#111111", Blanc: "#ffffff", Bleu: "#1f4fff", Gris: "#6b6b66", Beige: "#d9cdb8",
@@ -15,6 +19,7 @@ export const COLOR_HEX: Record<string, string> = {
 
 /** Pastille de couleur : « Noir/Blanc cuir » → moitié noire, moitié blanche ; inconnue → gris. */
 export function swatch(name: string): string {
+  if (FABRIC[name]) return FABRIC[name].fabric // coloris textiles (Douceur d'Atelier)
   if (name.startsWith("Multicolore")) return "conic-gradient(#c8332b, #f2c230, #2f6b4f, #1f4fff, #6f4bb8, #c8332b)"
   const hexes = name.split(" ")[0].split("/").map((c) => COLOR_HEX[c]).filter(Boolean)
   if (hexes.length >= 2) return `linear-gradient(135deg, ${hexes[0]} 50%, ${hexes[1]} 50%)`
@@ -82,7 +87,7 @@ export type Card = {
 export function toCard(p: Product): Card {
   const vs = p.variants ?? []
   const colors = [...new Set(vs.map((v) => optionValue(v, "Couleur")).filter((x): x is string => !!x).map((c) => colorParts(c).base))]
-  const inStock = vs.filter((v) => (v.inventory_quantity ?? 0) > 0)
+  const inStock = vs.filter((v) => availableQty(v) > 0)
   const sizes = [...new Set(inStock.map((v) => optionValue(v, "Taille")).filter((x): x is string => !!x))]
   const price = minPrice(p)
   // Prix barré de la variante la moins chère (celle dont le prix est affiché)
@@ -92,6 +97,6 @@ export function toCard(p: Product): Card {
     price, compareAt: cheapest ? compareAt(cheapest) : null, colors, sizesInStock: sizes, category: p.categories?.[0]?.handle ?? "",
     image: p.thumbnail ?? p.images?.[0]?.url ?? null,
     inStock: inStock.length > 0,
-    lowStock: inStock.length > 0 && inStock.every((v) => (v.inventory_quantity ?? 0) <= 3),
+    lowStock: inStock.length > 0 && inStock.every((v) => availableQty(v) <= 3),
   }
 }

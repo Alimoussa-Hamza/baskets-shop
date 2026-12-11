@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { listProducts } from "@/lib/medusa"
 import { GENRES, productPath } from "@/lib/catalog"
 import { SITE_URL } from "@/lib/site"
+import { BRAND } from "@/lib/brand"
 
 export const revalidate = 3600
 
@@ -16,6 +17,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...Object.keys(GENRES).map((g) => ({ url: `${SITE_URL}/${g}`, changeFrequency: "daily" as const, priority: 0.9 })),
     ...categories.map((c) => ({ url: `${SITE_URL}${c}`, changeFrequency: "daily" as const, priority: 0.8 })),
     ...paths.map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "weekly" as const, priority: 0.7 })),
-    { url: `${SITE_URL}/guide-des-tailles`, changeFrequency: "monthly", priority: 0.6 },
+    ...(BRAND.hasSizes ? [{ url: `${SITE_URL}/guide-des-tailles`, changeFrequency: "monthly" as const, priority: 0.6 }] : []),
   ]
 }

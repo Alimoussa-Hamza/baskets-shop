@@ -1,6 +1,8 @@
 import { eur } from "@/lib/catalog"
 import type { Cart } from "@/lib/cart-data"
 import { ProductImage } from "./product-image"
+import { BRAND } from "@/lib/brand"
+import { personalizationLines } from "@/lib/personalization"
 
 export function OrderSummary({ cart }: { cart: Cart }) {
   const chosen = cart.shipping_methods?.[0]
@@ -10,8 +12,8 @@ export function OrderSummary({ cart }: { cart: Cart }) {
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {cart.items.map((i) => (
           <li key={i.id} className="flex gap-4 py-4">
-            <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[8px]"><ProductImage src={i.thumbnail ?? null} alt={i.title} color={i.variant_title?.split(" / ")[1]} sizes="64px" /></div>
-            <div className="flex-1 text-sm"><p className="font-semibold">{i.title}</p><p className="text-muted">{i.variant_title} · Quantité {i.quantity}</p><p className="mt-1 font-medium">{eur(i.total)}</p></div>
+            <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[8px]"><ProductImage src={i.thumbnail ?? null} alt={i.title} color={BRAND.hasSizes ? i.variant_title?.split(" / ")[1] : i.variant_title} handle={i.product_handle} sizes="64px" /></div>
+            <div className="flex-1 text-sm"><p className="font-semibold">{i.title}</p><p className="text-muted">{i.variant_title} · Quantité {i.quantity}</p>{personalizationLines(i.metadata).map((l) => <p key={l}>{l}</p>)}<p className="mt-1 font-medium">{eur(i.total)}</p></div>
           </li>))}
       </ul>
       <dl className="mt-5 space-y-3 text-sm">

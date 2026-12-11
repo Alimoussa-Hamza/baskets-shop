@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { SizeCalculator } from "@/components/size-calculator"
+import { notFound } from "next/navigation"
 import { pageMeta } from "@/lib/seo"
+import { BRAND } from "@/lib/brand"
 
 export const metadata: Metadata = pageMeta({
   title: "Guide des tailles : trouvez votre pointure en cm",
@@ -9,6 +11,7 @@ export const metadata: Metadata = pageMeta({
 })
 
 export default function SizeGuidePage() {
+  if (!BRAND.hasSizes) notFound()
   const steps = [["Sur une feuille", "Posez votre pied nu sur une feuille de papier, le talon contre un mur."], ["Tracez le contour", "Tracez un trait devant votre orteil le plus long, le stylo bien vertical."], ["Mesurez en cm", "Mesurez la distance entre le bord de la feuille (talon) et votre trait : c'est la longueur de votre pied."]]
   return (
     <article className="mx-auto max-w-3xl">

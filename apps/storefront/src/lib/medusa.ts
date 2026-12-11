@@ -24,6 +24,7 @@ export type Variant = {
   title: string
   sku?: string | null
   inventory_quantity?: number | null
+  manage_inventory?: boolean | null
   options?: { value: string; option?: { title: string } | null }[]
   calculated_price?: { calculated_amount: number; original_amount?: number; is_calculated_price_price_list?: boolean; currency_code: string } | null
   metadata?: Record<string, unknown> | null
@@ -46,7 +47,7 @@ const PRODUCT_FIELDS = [
   "id", "title", "handle", "subtitle", "description", "thumbnail", "metadata",
   "*images", "*categories", "*options", "*options.values",
   // « variants.metadata » est ignoré par l'API boutique : « *variants » est nécessaire (prix de référence 30 jours)
-  "*variants", "variants.inventory_quantity",
+  "*variants", "variants.inventory_quantity", "variants.manage_inventory",
   "*variants.options", "*variants.options.option", "variants.calculated_price", // « variants.options.option.title » seul renvoie options vides
 ].join(",")
 

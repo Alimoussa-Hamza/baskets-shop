@@ -8,7 +8,7 @@ import { createPortal } from "react-dom"
 export type MenuSection = { label: string; href: string; links: { label: string; href: string }[] }
 
 // Menu mobile (< md) : panneau latéral gauche, rendu dans <body> (le flou de l'en-tête collant enfermerait un élément fixed). Échap, clic sur le fond ou navigation le ferment ; la page derrière ne défile pas.
-export function MobileMenu({ sections }: { sections: MenuSection[] }) {
+export function MobileMenu({ sections, sizeGuide = true }: { sections: MenuSection[]; sizeGuide?: boolean }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const openerRef = useRef<HTMLButtonElement>(null)
@@ -51,7 +51,7 @@ export function MobileMenu({ sections }: { sections: MenuSection[] }) {
                   </ul>
                 </div>))}
               <ul className="border-t border-line pt-4">
-                <li><Link href="/guide-des-tailles" className={item("/guide-des-tailles")}>Guide des tailles</Link></li>
+                {sizeGuide && <li><Link href="/guide-des-tailles" className={item("/guide-des-tailles")}>Guide des tailles</Link></li>}
                 <li><Link href="/livraison-et-retours" className={item("/livraison-et-retours")}>Livraison et retours</Link></li>
                 <li><Link href="/retractation" className={`${item("/retractation")} text-accent underline underline-offset-2`}>Renoncer au contrat ici</Link></li>
               </ul>

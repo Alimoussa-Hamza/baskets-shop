@@ -32,6 +32,8 @@ async function currentCartId(): Promise<string | null> {
 }
 
 function friendly(e: unknown): string {
+  // 400 : refus motivé du backend (personnalisation invalide…), déjà rédigé pour le client
+  if (e instanceof MedusaError && e.status === 400 && e.message) return e.message
   if (e instanceof MedusaError) {
     if (/inventory|stock|available|quantity/i.test(e.message)) return "Cette taille n'est plus disponible en quantité suffisante."
     return "Une erreur est survenue. Réessayez dans un instant."
@@ -45,6 +47,21 @@ export async function addToCart(variantId: string, quantity = 1): Promise<Result
   try {
     const id = await ensureCartId()
     await medusa(`/store/carts/${id}/line-items`, { method: "POST", body: JSON.stringify({ variant_id: variantId, quantity }) })
+    revalidatePath("/panier")
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: friendly(e) }
+  }
+}
+
+export type PersonalizationInput = { child_first_name?: string; motif?: string; font_style?: string; gift_note?: string }
+
+/** Article personnalisé : validé par le backend (prénom, motif, police, message), une ligne par personnalisation. */
+export async function addPersonalizedToCart(variantId: string, personalization: PersonalizationInput): Promise<Result> {
+  if (!variantId) return { ok: false, error: "Sélection invalide." }
+  try {
+    const id = await ensureCartId()
+    await medusa(`/store/carts/${id}/personalized-items`, { method: "POST", body: JSON.stringify({ variant_id: variantId, quantity: 1, personalization }) })
     revalidatePath("/panier")
     return { ok: true }
   } catch (e) {

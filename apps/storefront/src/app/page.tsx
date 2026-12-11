@@ -8,6 +8,8 @@ import { SneakerArt, tint } from "@/components/sneaker-art"
 import { FREE_SHIPPING_THRESHOLD, SITE_NAME, TAGLINE } from "@/lib/site"
 import { JsonLd } from "@/components/json-ld"
 import { organizationJsonLd, pageMeta } from "@/lib/seo"
+import { BRAND } from "@/lib/brand"
+import { DouceurHome } from "@/components/douceur-home"
 
 // Photo réelle d'un produit pour les visuels de l'accueil ; jamais deux fois la même ; illustration à défaut.
 function photoPicker(cards: Card[]) {
@@ -23,7 +25,9 @@ export const revalidate = 300
 
 export const metadata = pageMeta({
   title: `${SITE_NAME} – ${TAGLINE}`, absoluteTitle: true, path: "/",
-  description: "Baskets réhaussantes pour homme : une semelle intérieure invisible pour gagner de +6 à +12 cm. Livraison en France, retours sous 14 jours.",
+  description: BRAND.id === "sneakr"
+    ? "Baskets réhaussantes pour homme : une semelle intérieure invisible pour gagner de +6 à +12 cm. Livraison en France, retours sous 14 jours."
+    : BRAND.description,
 })
 
 // Pleine largeur depuis l'intérieur de <main> (max 1200 px) ; body coupe le débordement horizontal.
@@ -64,6 +68,7 @@ function LiftDiagram() {
 }
 
 export default async function Home() {
+  if (BRAND.id === "douceur") return <><JsonLd data={organizationJsonLd()} /><DouceurHome /></>
   const products = await listProducts()
   const cards = products.map(toCard)
   const from = Math.min(...cards.map((c) => c.price).filter((p) => p > 0))

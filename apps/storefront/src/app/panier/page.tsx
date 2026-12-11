@@ -4,6 +4,7 @@ import { getCart, getShippingEstimate } from "@/lib/cart-data"
 import { eur } from "@/lib/catalog"
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/site"
 import { CartLines } from "@/components/cart-lines"
+import { BRAND } from "@/lib/brand"
 
 export const metadata: Metadata = { title: "Votre panier", robots: { index: false } }
 export const dynamic = "force-dynamic"
@@ -23,8 +24,8 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
       <section className="py-16 text-center">
         <Removed titles={cart?.removed ?? (retire ? [retire.slice(0, 300)] : undefined)} />
         <h1 className="text-3xl font-bold">Votre panier est vide</h1>
-        <p className="mt-3 text-muted">Découvrez nos baskets réhaussantes : quelques centimètres de plus, sans que ça se voie.</p>
-        <div className="mt-6 flex justify-center gap-3"><Link href="/baskets-rehaussantes" className="btn-primary">Voir les modèles</Link><Link href="/guide-des-tailles" className="btn-secondary">Guide des tailles</Link></div>
+        <p className="mt-3 text-muted">{BRAND.id === "sneakr" ? "Découvrez nos baskets réhaussantes : quelques centimètres de plus, sans que ça se voie." : "Commencez par le coffret : écrivez le prénom, l'aperçu vous montre la broderie."}</p>
+        <div className="mt-6 flex justify-center gap-3"><Link href={`/${Object.keys(BRAND.rayons)[0]}`} className="btn-primary">{BRAND.hasSizes ? "Voir les modèles" : "Voir les articles"}</Link>{BRAND.hasSizes && <Link href="/guide-des-tailles" className="btn-secondary">Guide des tailles</Link>}</div>
       </section>)
   }
   const chosen = cart.shipping_methods?.[0]

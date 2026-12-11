@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getLastOrder } from "@/lib/cart-data"
 import { eur, longestDelivery } from "@/lib/catalog"
+import { isPersonalized, personalizationLines } from "@/lib/personalization"
 
 export const metadata: Metadata = { title: "Commande enregistrée", robots: { index: false } }
 export const dynamic = "force-dynamic"
@@ -25,7 +26,7 @@ export default async function ConfirmationPage() {
           <p className="mt-3 text-sm">{a?.first_name} {a?.last_name}<br />{a?.address_1}<br />{a?.postal_code} {a?.city}, France</p>
           <p className="mt-3 text-sm text-muted">Estimation : {longestDelivery(order.items.map((i) => i.product?.metadata))} jours ouvrés</p></div>
         <div><h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Récapitulatif</h2>
-          <ul className="mt-3 space-y-1 text-sm">{order.items.map((i) => <li key={i.id} className="flex justify-between gap-4"><span>{i.title} ({i.variant_title}) × {i.quantity}</span><span>{eur(i.total)}</span></li>)}
+          <ul className="mt-3 space-y-1 text-sm">{order.items.map((i) => <li key={i.id} className="flex justify-between gap-4"><span>{i.title} ({i.variant_title}) × {i.quantity}{personalizationLines(i.metadata).map((l) => <span key={l} className="block text-muted">{l}</span>)}</span><span>{eur(i.total)}</span></li>)}
             {ship && <li className="flex justify-between"><span>{ship.name}</span><span>{ship.amount === 0 ? "Offerte" : eur(ship.amount)}</span></li>}</ul>
           <p className="mt-3 flex justify-between border-t border-line pt-3 font-semibold"><span>Total payé</span><span>{eur(order.total)}</span></p>
           <p className="mt-1 text-right text-xs text-muted">dont TVA : {eur(order.tax_total)}</p></div>
@@ -33,7 +34,10 @@ export default async function ConfirmationPage() {
 
       <div className="mt-10 border-t border-line pt-6 text-sm text-muted">
         <h2 className="text-xs font-semibold uppercase tracking-[0.14em]">Informations importantes</h2>
-        <p className="mt-3">Vous disposez de 14 jours à compter de la réception de votre colis pour vous rétracter, sans avoir à vous justifier : <Link href="/retractation" className="link">renoncer au contrat ici</Link> (munissez-vous de votre numéro de commande : {order.display_id}).</p>
+        {order.items.some((i) => isPersonalized(i.metadata)) && (
+          <p className="mt-3">Les articles personnalisés sont fabriqués d'après votre saisie : ils ne peuvent pas faire l'objet d'une rétractation (article L221-28, 3° du Code de la consommation). S'ils arrivent abîmés ou avec une erreur de notre part, nous les remplaçons.</p>)}
+        {order.items.some((i) => !isPersonalized(i.metadata)) && (
+          <p className="mt-3">Vous disposez de 14 jours à compter de la réception de votre colis pour vous rétracter{order.items.some((i) => isPersonalized(i.metadata)) ? " des articles non personnalisés" : ""}, sans avoir à vous justifier : <Link href="/retractation" className="link">renoncer au contrat ici</Link> (munissez-vous de votre numéro de commande : {order.display_id}).</p>)}
       </div>
       <p className="mt-8 text-center"><Link href="/" className="btn-secondary">Retour à la boutique</Link></p>
     </section>

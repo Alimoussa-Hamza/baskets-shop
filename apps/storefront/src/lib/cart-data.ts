@@ -1,13 +1,17 @@
 import { cookies } from "next/headers"
 import { medusa, MedusaError } from "./medusa"
+import { BRAND } from "./brand"
 
-export const CART_COOKIE = "cart_id"
-export const ORDER_COOKIE = "last_order"
+// Un panier appartient au canal de vente d'une marque : cookie propre à chaque marque (les cookies ne
+// distinguent pas les ports, deux boutiques en local partageraient sinon le même panier).
+export const CART_COOKIE = BRAND.id === "sneakr" ? "cart_id" : `cart_id_${BRAND.id}`
+export const ORDER_COOKIE = BRAND.id === "sneakr" ? "last_order" : `last_order_${BRAND.id}`
 
 export type CartItem = {
   id: string; title: string; variant_title?: string | null; quantity: number
   unit_price: number; total: number; thumbnail?: string | null; product_handle?: string | null
   product?: { metadata?: Record<string, unknown> | null; status?: string } | null
+  metadata?: Record<string, unknown> | null // personnalisation validée par le backend (prénom, motif…)
 }
 export type Address = {
   first_name?: string | null; last_name?: string | null; address_1?: string | null
@@ -20,7 +24,7 @@ export type Cart = {
   shipping_address?: Address | null
   removed?: string[] // articles retirés du panier car plus en vente (produit dépublié depuis l'ajout)
 }
-export type OrderLine = { id: string; title: string; variant_title?: string | null; quantity: number; total: number; product?: { metadata?: Record<string, unknown> | null } | null }
+export type OrderLine = { id: string; title: string; variant_title?: string | null; quantity: number; total: number; product?: { metadata?: Record<string, unknown> | null } | null; metadata?: Record<string, unknown> | null }
 export type Order = {
   id: string; display_id: number; email: string; total: number; tax_total: number; shipping_total: number
   items: OrderLine[]; shipping_address?: Address | null

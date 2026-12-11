@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { BACKEND_URL, PUBLISHABLE_KEY } from "@/lib/site"
 
-type Item = { id: string; title: string; variant: string | null; quantity: number; already_withdrawn: boolean }
+type Item = { id: string; title: string; variant: string | null; quantity: number; already_withdrawn: boolean; personalized?: boolean; personalization?: string | null }
 type Draft = { id: string; order_display_id: number; items: Item[] }
 type Ack = { id: string; status: string; acknowledged_at: string }
 
@@ -31,7 +31,8 @@ export function WithdrawalForm() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const open = draft?.items.filter((i) => !i.already_withdrawn) ?? []
+  // Articles personnalisés : exclus de la rétractation (L221-28, 3°), affichés mais non sélectionnables
+  const open = draft?.items.filter((i) => !i.already_withdrawn && !i.personalized) ?? []
   const chosen = scope === "full" ? open : open.filter((i) => picked.includes(i.id))
 
   async function step1(e: React.FormEvent) {
@@ -67,13 +68,14 @@ export function WithdrawalForm() {
 
   if (draft) {
     const allDone = open.length === 0
+    const hasPersonalized = draft.items.some((i) => i.personalized)
     return (
       <div className="space-y-5">
         <h2 className="text-xl font-semibold">Étape 2 sur 2 : confirmer</h2>
         <p>Commande n° {draft.order_display_id}</p>
-        {allDone ? <p className="card p-4 text-sm">Une rétractation a déjà été enregistrée pour tous les articles de cette commande.</p> : (<>
+        {allDone ? <p className="card p-4 text-sm">Une rétractation a déjà été enregistrée pour tous les articles rétractables de cette commande.</p> : (<>
           <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="mb-2 text-sm font-medium">Vous renoncez à :</legend>
-            {([["full", "Toute la commande", `${open.length} article${open.length > 1 ? "s" : ""}`], ["partial", "Certains articles", "Choisissez ci-dessous"]] as const).map(([v, t, h]) => (
+            {([["full", hasPersonalized ? "Tous les articles rétractables" : "Toute la commande", `${open.length} article${open.length > 1 ? "s" : ""}`], ["partial", "Certains articles", "Choisissez ci-dessous"]] as const).map(([v, t, h]) => (
               <label key={v} className={`card flex cursor-pointer items-center gap-3 p-4 ${scope === v ? "border-accent ring-1 ring-accent" : ""}`}>
                 <input type="radio" name="scope" checked={scope === v} onChange={() => { setScope(v); setError(null) }} />
                 <span className="text-sm"><span className="block font-medium">{t}</span><span className="text-muted">{h}</span></span>
@@ -82,11 +84,13 @@ export function WithdrawalForm() {
           <ul className="divide-y divide-line border-y border-line">
             {draft.items.map((i) => (
               <li key={i.id} className="flex items-center gap-3 py-3 text-sm">
-                {scope === "partial" && !i.already_withdrawn
+                {scope === "partial" && !i.already_withdrawn && !i.personalized
                   ? <input type="checkbox" className="h-5 w-5" checked={picked.includes(i.id)} onChange={() => toggle(i.id)} aria-label={`Renoncer à ${label(i)}`} />
                   : <span aria-hidden="true" className="w-5" />}
-                <span className={i.already_withdrawn ? "text-muted line-through" : ""}>{label(i)}</span>
+                <span className={i.already_withdrawn || i.personalized ? "text-muted" : ""}><span className={i.already_withdrawn ? "line-through" : ""}>{label(i)}</span>
+                  {i.personalization && <span className="block text-xs">{i.personalization}</span>}</span>
                 {i.already_withdrawn && <span className="ml-auto text-xs text-muted">Déjà rétracté</span>}
+                {i.personalized && !i.already_withdrawn && <span className="ml-auto text-right text-xs text-muted">Personnalisé : non rétractable (art. L221-28, 3°)</span>}
               </li>))}
           </ul>
           <p className="text-sm text-muted">{chosen.length === 0 ? "Aucun article choisi." : `Vous renoncez à ${chosen.length} article${chosen.length > 1 ? "s" : ""}.`}</p>
