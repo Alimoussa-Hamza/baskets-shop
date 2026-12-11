@@ -95,12 +95,31 @@ Les tests créent de vraies commandes dans la base **locale**. Ne jamais les poi
 | ADM-01 | Modification dans l'admin (admin) | Changer le sous-titre d'un modèle dans l'admin | Visible sur la fiche en moins de 10 s, puis remis à l'identique | P2 |
 | ERR-01 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur JavaScript dans la page | P1 |
 
+## 8. Personnalisation – boutique Douceur d'Atelier
+
+Boutique lancée par `npm run dev:douceur` (dossier `apps/storefront`, port 8001), même backend. Suite : `e2e/qa/personnalisation.spec.ts`.
+
+| ID | Cas | Étapes | Résultat attendu | Prio |
+|---|---|---|---|---|
+| PERS-01 | Prénom depuis l'accueil | Écrire « Éléa » dans « Essayez avec un prénom », cliquer « Personnaliser le coffret » | Aperçu brodé « Éléa » ; la fiche s'ouvre avec le prénom rempli et la case de vérification décochée | P2 |
+| PERS-02 | Règles du prénom | Saisir un prénom vide, « Maximilienne-Charlotte », « Léo 🐻 », « Léo2 », puis « Éléa » et « Jean-Baptiste » | Message d'erreur pour les 4 premiers ; jamais d'emoji dans l'aperçu ; accents et prénom composé acceptés | P1 |
+| PERS-03 | Aperçu | Choisir Vert Sauge, Arc-en-ciel, Classique | L'aperçu suit les trois choix, mention « Simulation indicative » | P2 |
+| PERS-04 | Case obligatoire | Ajouter sans cocher ; cocher ; modifier le prénom | Refus « Cochez la case » ; mention L221-28, 3° ; la case se décoche si le prénom change | P1 (L221-28) |
+| PERS-05 | Pas de fusion | Ajouter deux coffrets de même coloris, « Léo » puis « Chloé » | Deux lignes distinctes dans le panier, chacune avec son prénom | P1 |
+| PERS-06 | Article standard | Ajouter les lingettes | Pas de case L221-28 ; panier ≥ 70 € : livraison offerte | P2 |
+| PERS-07 | Commande | Commander (paiement de test) | Prénoms au récapitulatif, à la confirmation et dans l'e-mail ; délai 4 à 6 jours ; mention de rétractation adaptée | P1 |
+| PERS-08 | Rétractation mixte | Formulaire `/retractation` sur cette commande | Coffrets marqués « non rétractable », seules les lingettes sont retenues ; accusé sans les coffrets | P1 (L221-28) |
+| PERS-09 | Admin (admin) | Fiche commande dans l'admin, « Fiche atelier », page Commandes fournisseur, « Export CSV » | Encart « Personnalisation » avec les prénoms ; fiche imprimable (prénom en grand, article standard en simple ligne) ; CSV en UTF-8 avec BOM contenant les prénoms | P1 |
+| PERS-10 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur | P1 |
+
+Lancer : `npm run qa -- qa/personnalisation.spec.ts` (dossier `e2e/`), avec `ADMIN_EMAIL` et `ADMIN_PASSWORD` pour PERS-09.
+
 ## Hors périmètre automatisé (à faire à la main)
 
 - Paiement réel par carte Stripe (mode test) : couvert par `e2e/paiement-stripe.spec.ts`.
 - Rendu Safari et Firefox réels.
 - Lecteur d'écran (VoiceOver).
-- Vérification physique des échantillons : hauteur de réhausse mesurée, pointures.
+- Vérification physique des échantillons : hauteur de réhausse mesurée, pointures ; broderie réelle (taille, position, rendu des accents) par rapport à l'aperçu.
 - Relecture juridique des pages légales (brouillons).
 
 ## Journal d'exécution
@@ -109,3 +128,4 @@ Les tests créent de vraies commandes dans la base **locale**. Ne jamais les poi
 |---|---|---|---|
 | 04/11/2026 | 1.0 | **33/33 réussis** (2 min 36) | Chrome visible ; 4 anomalies trouvées et corrigées pendant la recette : ancien panier avec article retiré de la vente, photo qui ne suivait pas la couleur, compteur du panier non mis à jour, cache catalogue de 5 min après une modification admin |
 | 04/11/2026 | 1.0 | **33/33 réussis** (1 min 24) | Chrome visible, cas admin inclus ; suite e2e historique : 8 réussis, 6 sautés (doublons iPhone prévus) ; aucune anomalie, produits remis à l'identique |
+| 11/12/2026 | 1.1 | **43/43 réussis** (cahier 33 + personnalisation 10) | Next.js 16.4.6 (correctif de sécurité) ; e2e historique 8 réussis, 6 sautés (doublons iPhone prévus) ; corrigé pendant la recette : fiche atelier, l'article standard n'est plus présenté comme « Sans prénom » |

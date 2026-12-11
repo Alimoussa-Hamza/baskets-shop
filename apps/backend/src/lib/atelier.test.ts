@@ -34,3 +34,11 @@ test("fiche imprimable : prénom en grand, texte échappé", () => {
   assert.ok(!html.includes("<script>x"))
   assert.ok(atelierHtml([sheet], "Douceur d'Atelier").includes('<div class="name">Jean-Baptiste</div>'))
 })
+
+test("fiche imprimable : article standard en simple ligne, sans case d'orthographe", () => {
+  const std = { quantity: 1, title: "Lot de 2 lingettes", color: "Blanc naturel", sku: "DA-LINGETTES", child_first_name: null, motif: null, font_style: null, gift_note: null }
+  const html = atelierHtml([{ ...sheet, lines: [sheet.lines[1], std] }], "Douceur d'Atelier")
+  assert.ok(html.includes('<p class="plain">1 × Lot de 2 lingettes (Blanc naturel)'))
+  assert.equal(html.split("Orthographe vérifiée").length - 1, 1) // seulement pour Éléa
+  assert.ok(!html.includes("Sans prénom"))
+})

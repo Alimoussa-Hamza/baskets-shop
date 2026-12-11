@@ -34,12 +34,14 @@ export function atelierCsv(sheets: AtelierSheet[]): string {
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
 
-/** Une page A4 par commande : le prénom en très grand, tel que saisi (accents et tirets conservés). */
+/** Une page A4 par commande : le prénom en très grand, tel que saisi (accents et tirets conservés) ;
+ * les articles standard de la même commande en simple ligne, à ajouter au colis. */
 export function atelierHtml(sheets: AtelierSheet[], shop: string): string {
   const pages = sheets.map((s) => `<section class="sheet">
 <header><div><strong>${esc(shop)}</strong> · Fiche atelier</div><div>Commande n° ${esc(s.orderDisplayId ?? "?")} · ${esc(s.reference)} · ${esc(day(s.createdAt))}</div></header>
-${s.lines.map((l) => `<article>
-<div class="name">${l.child_first_name ? esc(l.child_first_name) : "<em>Sans prénom</em>"}</div>
+${s.lines.filter((l) => !l.child_first_name && !l.gift_note).map((l) => `<p class="plain">${esc(l.quantity)} × ${esc(l.title)}${l.color ? ` (${esc(l.color)})` : ""} · réf. ${esc(l.sku ?? "—")} · <em>article standard, sans personnalisation</em></p>`).join("")}
+${s.lines.filter((l) => l.child_first_name || l.gift_note).map((l) => `<article>
+<div class="name">${l.child_first_name ? esc(l.child_first_name) : "<em>Carte message</em>"}</div>
 <table>
 <tr><th>Article</th><td>${esc(l.quantity)} × ${esc(l.title)}</td></tr>
 <tr><th>Couleur</th><td>${esc(l.color ?? "—")}</td></tr>
@@ -48,7 +50,7 @@ ${s.lines.map((l) => `<article>
 <tr><th>Carte message</th><td>${l.gift_note ? `« ${esc(l.gift_note)} »` : "—"}</td></tr>
 <tr><th>Réf.</th><td>${esc(l.sku ?? "—")}</td></tr>
 </table>
-<p class="check">☐ Orthographe vérifiée lettre par lettre &nbsp; ☐ Couleur conforme &nbsp; ☐ Sans cordon coulissant</p>
+<p class="check">☐ ${l.child_first_name ? "Orthographe vérifiée lettre par lettre" : "Message vérifié mot par mot"} &nbsp; ☐ Couleur conforme &nbsp; ☐ Sans cordon coulissant</p>
 </article>`).join("")}
 <footer><strong>Livraison :</strong> ${s.shipTo.map(esc).join(", ")}<br>Ni facture ni prix dans le colis.</footer>
 </section>`).join("")
@@ -60,7 +62,7 @@ header{display:flex;justify-content:space-between;gap:16px;font-size:13px;border
 article{border:1px solid #bbb;border-radius:8px;padding:16px;margin:16px 0;break-inside:avoid}
 .name{font-size:56px;font-weight:700;letter-spacing:.02em;margin-bottom:12px;word-break:break-word}
 th{text-align:left;color:#555;font-weight:normal;padding:3px 16px 3px 0}td{padding:3px 0}
-.check{font-size:13px;margin:12px 0 0}footer{font-size:13px;border-top:1px solid #bbb;padding-top:8px}
+.check{font-size:13px;margin:12px 0 0}.plain{font-size:14px;margin:16px 0;padding:8px 12px;background:#f3f3f3;border-radius:6px}footer{font-size:13px;border-top:1px solid #bbb;padding-top:8px}
 @media print{.noprint{display:none}}
 </style></head><body>
 <p class="noprint" style="text-align:center;padding:12px"><button onclick="print()">Imprimer</button></p>
