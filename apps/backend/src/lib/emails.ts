@@ -10,25 +10,33 @@ const esc = (s: unknown) =>
 export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n)
 const paris = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Paris" }).format(d)
 
-// Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name, brand_color et
-// legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis SILAZ.
-export type Shop = { name: string; legal: string; color: string }
+// Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name, brand_color,
+// brand_logo_url et legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis SILAZ.
+export type Shop = { name: string; legal: string; color: string; logoUrl: string | null }
 const str = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
 // Identité légale de l'éditeur : à compléter une fois le statut et l'immatriculation connus.
 const DEFAULT_SHOP: Shop = {
   name: str(process.env.SHOP_NAME, "SILAZ"),
   legal: str(process.env.SHOP_LEGAL_LINE, "[Raison sociale, SIRET et adresse à compléter avant le lancement]"),
-  color: "#9a4a2c",
+  color: "#3b2a22",
+  logoUrl: null,
 }
 export function shopOf(channel?: { metadata?: Record<string, unknown> | null } | null): Shop {
   const m = channel?.metadata ?? {}
-  return { name: str(m.brand_name, DEFAULT_SHOP.name), legal: str(m.legal_line, DEFAULT_SHOP.legal), color: /^#[0-9a-f]{6}$/i.test(String(m.brand_color ?? "")) ? String(m.brand_color) : DEFAULT_SHOP.color }
+  return {
+    name: str(m.brand_name, DEFAULT_SHOP.name), legal: str(m.legal_line, DEFAULT_SHOP.legal),
+    color: /^#[0-9a-f]{6}$/i.test(String(m.brand_color ?? "")) ? String(m.brand_color) : DEFAULT_SHOP.color,
+    // Image du logo : seulement une adresse https publique (une image locale n'arriverait jamais chez le client)
+    logoUrl: /^https:\/\/[^\s"<>]+\.png$/i.test(String(m.brand_logo_url ?? "")) ? String(m.brand_logo_url) : null,
+  }
 }
 
-// Mot-symbole de la marque en tête d'e-mail : du texte, pas d'image (bloquées par défaut par la plupart des
-// messageries, et le SVG n'y est pas pris en charge).
+// En-tête d'e-mail : le logo en PNG s'il est hébergé (brand_logo_url ; le SVG n'est pas lu par les messageries),
+// avec le nom en texte alternatif ; sinon le mot-symbole en capitales serif espacées, à l'image du logo.
 const wrap = (title: string, body: string, shop: Shop = DEFAULT_SHOP) => `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#111;max-width:560px;margin:auto;padding:16px">
-<p style="margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid #e6dccb;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:0.22em;color:${shop.color}">${esc(shop.name)}</p>
+${shop.logoUrl
+  ? `<p style="margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid #e6dccb"><img src="${esc(shop.logoUrl)}" alt="${esc(shop.name)}" height="44" style="display:block;height:44px;width:auto;border:0"></p>`
+  : `<p style="margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid #e6dccb;font-family:'Cormorant Garamond',Garamond,Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0.32em;color:${shop.color}">${esc(shop.name.toUpperCase())}</p>`}
 <h1 style="font-size:20px">${esc(title)}</h1>${body}
 <hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#555">${esc(shop.name)} · ${esc(shop.legal)}</p></body></html>`
 

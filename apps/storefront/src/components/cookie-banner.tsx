@@ -39,7 +39,8 @@ export function CookieBanner() {
 
   const choose = (c: Consent) => { writeConsent(c); setOpen(false); setCustom(false) }
   if (!open) return null
-  const btn = "btn-secondary w-full sm:w-48" // un seul style et une seule largeur pour les trois boutons
+  // Un seul style et une seule largeur pour les trois boutons ; côte à côte dès le mobile pour ne pas masquer la page
+  const btn = "btn-secondary h-11 w-full px-2 text-sm sm:h-12 sm:w-48 sm:px-6 sm:text-[15px]"
 
   return (
     <div role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white p-4 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
@@ -54,7 +55,7 @@ export function CookieBanner() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={ads} onChange={(e) => setAds(e.target.checked)} /> Publicité</label>
           </fieldset>
         )}
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:flex sm:gap-3">
           <button type="button" className={btn} onClick={() => choose({ analytics: false, ads: false })}>Tout refuser</button>
           <button type="button" className={btn} onClick={() => choose({ analytics: true, ads: true })}>Tout accepter</button>
           {custom

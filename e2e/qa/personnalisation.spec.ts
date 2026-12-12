@@ -17,7 +17,7 @@ const email = `qa.perso.${Date.now()}@example.com`
 let orderNo = ""
 
 const preview = () => page.getByRole("img", { name: /^Aperçu/ })
-const nameField = () => page.getByLabel("Prénom à broder")
+const nameField = () => page.getByLabel("Son prénom", { exact: true })
 const addButton = () => page.getByRole("button", { name: "Ajouter au panier" })
 const checkbox = () => page.getByRole("checkbox", { name: /J'ai vérifié/ })
 // Le badge du mode développement de Next recouvre le bas gauche de l'écran (bouton « Tout refuser ») : clic direct
@@ -37,10 +37,10 @@ test.afterAll(async () => { await ctx.close() })
 test("PERS-01 Accueil : le prénom saisi s'affiche brodé et suit sur la fiche", async () => {
   await page.goto("/")
   await refuseCookies()
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Son prénom, brodé")
-  await type(page, page.getByLabel("Essayez avec un prénom"), "Éléa")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Le premier cadeau qui porte son prénom")
+  await type(page, page.getByLabel("Écrivez son prénom"), "Éléa")
   await expect(page.getByRole("img", { name: /Aperçu : Éléa brodé/ })).toBeVisible()
-  await click(page, page.getByRole("link", { name: "Personnaliser le coffret" }))
+  await click(page, page.getByRole("link", { name: "Créer son coffret" }).first())
   await expect(page).toHaveURL(/prenom=/)
   await expect(nameField()).toHaveValue("Éléa")
   await expect(checkbox()).not.toBeChecked() // le client vérifie lui-même
@@ -55,7 +55,7 @@ test("PERS-02 Prénom : refus (vide, trop long, emoji, chiffres) et acceptation 
   await expect(preview()).not.toHaveAccessibleName(/🐻/) // jamais d'emoji dans l'aperçu
   for (const good of ["Éléa", "Jean-Baptiste"]) {
     await type(page, nameField(), good)
-    await expect(page.getByText(/Brodé tel que vous l'écrivez/)).toBeVisible()
+    await expect(page.getByText(/Brodé exactement comme vous l'écrivez/)).toBeVisible()
   }
 })
 

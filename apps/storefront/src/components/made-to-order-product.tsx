@@ -67,30 +67,31 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
   const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-sm transition-colors ${on ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-ink"}`
 
   return (
-    <div className="mt-6 grid gap-10 md:grid-cols-[1fr_360px] lg:grid-cols-[1fr_440px]">
+    <div className="mt-8 grid gap-10 md:grid-cols-[1fr_360px] md:gap-14 lg:grid-cols-[1fr_440px]">
       <figure className="md:sticky md:top-24 md:self-start">
-        <div className="overflow-hidden rounded-[28px]" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 28%, var(--color-paper))` }}>
+        {/* Aperçu dans le cadre en arche, teinté du coloris choisi */}
+        <div className="arch mx-auto max-w-[600px] px-6 pb-4 pt-16 transition-colors duration-500" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 38%, var(--color-paper))` }}>
           <CraftArt kind={kind} color={color} name={wantsName ? preview || "Prénom" : ""} motif={motif} font={font}
-            className="mx-auto w-full max-w-[560px]" label={wantsName ? `Aperçu : ${preview || "prénom"} brodé${motif && motif !== "prenom-seul" ? `, motif ${MOTIFS[motif]}` : ""}, coloris ${color}` : title} />
+            className="mx-auto w-full max-w-[540px]" label={wantsName ? `Aperçu : ${preview || "prénom"} brodé${motif && motif !== "prenom-seul" ? `, motif ${MOTIFS[motif]}` : ""}, coloris ${color}` : title} />
         </div>
-        {config && <figcaption className="mt-3 text-sm text-muted">Simulation indicative : notre atelier ajuste la taille et la position de la broderie.</figcaption>}
+        {config && <figcaption className="mt-4 text-center text-sm text-muted">Simulation indicative : l'atelier ajuste la taille et la place de la broderie pour un rendu harmonieux.</figcaption>}
       </figure>
 
       <div>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-        <h1 className="mt-1 text-[2rem] leading-tight">{title}</h1>
-        <p className="mt-3 text-2xl">{variant ? eur(variant.price) : ""}</p>
+        {subtitle && <p className="text-muted">{subtitle}</p>}
+        <h1 className="mt-2 text-[2.2rem] leading-[1.1] md:text-[2.6rem]">{title}</h1>
+        <p className="mt-4 text-2xl">{variant ? eur(variant.price) : ""}</p>
         {variant && variant.price < freeShippingFrom && <p className="mt-1 text-sm text-muted">Livraison offerte dès {eur(freeShippingFrom)} d'achat.</p>}
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-6">
           {multiColor && (
             <fieldset>
-              <legend className="text-sm">Coloris : <span className="font-medium">{color}</span></legend>
-              <div className="mt-2 flex flex-wrap gap-3">
+              <legend className="text-sm">Sa couleur : <span className="font-medium">{color}</span></legend>
+              <div className="mt-2 flex flex-wrap gap-2">
                 {variants.map((v) => (
-                  <button key={v.id} type="button" aria-pressed={v.color === color} aria-label={v.color} title={v.color} onClick={() => setColor(v.color)}
-                    className={`h-12 w-12 rounded-full border-2 p-1 ${v.color === color ? "border-ink" : "border-transparent"}`}>
-                    <span className="block h-full w-full rounded-full border border-black/10" style={{ background: fabricOf(v.color).fabric }} />
+                  <button key={v.id} type="button" aria-pressed={v.color === color} aria-label={v.color} onClick={() => setColor(v.color)}
+                    className={`inline-flex h-11 items-center gap-2 rounded-full border pl-1.5 pr-4 text-sm transition-colors ${v.color === color ? "border-ink bg-white" : "border-line bg-white/60 hover:border-ink/40"}`}>
+                    <span aria-hidden="true" className="h-8 w-8 rounded-full border border-black/10" style={{ background: fabricOf(v.color).fabric }} />{v.color.split(" ").pop()}
                   </button>))}
               </div>
             </fieldset>)}
@@ -98,20 +99,20 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
           {wantsName && (
             <div>
               <div className="flex items-baseline justify-between">
-                <label htmlFor={`${ids}-name`} className="label">Prénom à broder</label>
+                <label htmlFor={`${ids}-name`} className="label">Son prénom</label>
                 <span className="text-xs text-muted" aria-hidden="true">{[...trimmed].length}/{NAME_MAX}</span>
               </div>
               <input id={`${ids}-name`} className="field text-lg" value={name} maxLength={NAME_MAX + 4} autoComplete="off" autoCapitalize="words" spellCheck={false}
                 onChange={(e) => { setName(e.target.value); setAgreed(false) }} onBlur={() => setTouched(true)}
-                aria-invalid={touched && !!nameMsg} aria-describedby={`${ids}-name-help`} placeholder="Ex. Léo, Éléa, Jean-Baptiste" />
+                aria-invalid={touched && !!nameMsg} aria-describedby={`${ids}-name-help`} placeholder="Léo, Inès, Jean-Baptiste…" />
               <p id={`${ids}-name-help`} className={`mt-1 text-sm ${touched && nameMsg ? "text-danger" : "text-muted"}`}>
-                {touched && nameMsg ? nameMsg : "Brodé tel que vous l'écrivez : majuscules, accents et traits d'union compris."}
+                {touched && nameMsg ? nameMsg : "Brodé exactement comme vous l'écrivez, majuscules, accents et traits d'union compris."}
               </p>
             </div>)}
 
           {config && config.motifs.length > 0 && (
             <fieldset>
-              <legend className="text-sm">Motif : <span className="font-medium">{MOTIFS[motif]}</span></legend>
+              <legend className="text-sm">Le petit motif : <span className="font-medium">{MOTIFS[motif]}</span></legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {config.motifs.map((m) => <button key={m} type="button" aria-pressed={m === motif} onClick={() => setMotif(m)} className={chip(m === motif)}>{MOTIFS[m]}</button>)}
               </div>
@@ -119,7 +120,7 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
 
           {config && config.fonts.length > 0 && (
             <fieldset>
-              <legend className="text-sm">Écriture : <span className="font-medium">{FONTS[font]}</span></legend>
+              <legend className="text-sm">L'écriture : <span className="font-medium">{FONTS[font]}</span></legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {config.fonts.map((f) => (
                   <button key={f} type="button" aria-pressed={f === font} onClick={() => setFont(f)} className={chip(f === font)}
@@ -132,13 +133,13 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
           {config && config.gift_note !== "none" && (
             <div>
               <div className="flex items-baseline justify-between">
-                <label htmlFor={`${ids}-note`} className="label">{config.gift_note === "required" ? "Votre message" : "Message pour la carte (facultatif)"}</label>
+                <label htmlFor={`${ids}-note`} className="label">{config.gift_note === "required" ? "Votre message" : "Un mot pour accompagner le cadeau (facultatif)"}</label>
                 <span className="text-xs text-muted" aria-hidden="true">{[...note.trim()].length}/{NOTE_MAX}</span>
               </div>
               <textarea id={`${ids}-note`} className="field h-24 py-3" value={note} maxLength={NOTE_MAX + 20} onChange={(e) => setNote(e.target.value)}
                 aria-invalid={touched && !!noteMsg} aria-describedby={`${ids}-note-help`} />
               <p id={`${ids}-note-help`} className={`mt-1 text-sm ${touched && noteMsg ? "text-danger" : "text-muted"}`}>
-                {touched && noteMsg ? noteMsg : "Imprimé sur une carte glissée dans le colis, sans emoji."}
+                {touched && noteMsg ? noteMsg : "Imprimé sur une jolie carte glissée dans le colis (sans emoji)."}
               </p>
             </div>)}
 
@@ -155,7 +156,7 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
 
           {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
           <button type="submit" disabled={pending} className="btn-primary w-full">{pending ? "Ajout…" : "Ajouter au panier"}</button>
-          <p className="text-sm text-muted">Fabrication et livraison : {delivery} jours ouvrés{config ? ", à partir de la commande" : ""}.</p>
+          <p className="text-center text-sm text-muted">{config ? `Brodé pour vous, puis livré chez vous en ${delivery} jours ouvrés.` : `Livré chez vous en ${delivery} jours ouvrés.`}</p>
         </form>
 
         {children}
