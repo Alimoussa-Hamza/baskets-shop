@@ -105,15 +105,15 @@ Temu/Shein ; les réhaussantes ont peu de concurrence chez CJ et se vendent 90-2
   5. **Bug connu n°2 (cache de stock)** : stock modifié → visible **immédiatement** par l'API boutique (pas de cache périmé côté Medusa). La page produit de la boutique reste en cache ISR 5 min (le panier refuse correctement). **Bug trouvé à la place** : désactiver puis réactiver « Gérer le stock » d'une variante dans l'admin échoue (« Inventory item with sku … already exists ») et laisse la variante **sans gestion de stock** (vendable sans limite). Réparation : `npx medusa exec ./src/scripts/relink-inventory.ts [sku]`. Consigne : ne pas décocher « Gérer le stock » dans l'admin.
 - E-mails transactionnels : provider SMTP maison (`apps/backend/src/modules/smtp-notification`, nodemailer 10.2.1) compatible Resend (smtp.resend.com) et Brevo (smtp-relay.brevo.com) ; modèles dans `src/lib/emails.ts`. Envoyés : confirmation de commande (`order.placed`) et accusé de rétractation (`withdrawal.acknowledged`), copie cachée à `SHOP_NOTIFY_EMAIL`. **Vérifié en local le 28/10/2026** avec un serveur SMTP de capture (contenu, destinataires, Bcc non visible). **Non vérifié** : envoi réel via Resend/Brevo, SPF/DKIM/DMARC du domaine, rejeu si le SMTP est coupé, rétractation partielle. Sans `SMTP_HOST`, aucun e-mail n'est envoyé (avertissement en log) : à interdire en production.
 
-## 6 ter. Plusieurs marques sur le même code : NELOMA (principale) et baskets (en sommeil)
+## 6 ter. Plusieurs marques sur le même code : SILAZ (principale) et baskets (en sommeil)
 
-Depuis le 12/12/2026, la boutique principale est **NELOMA** : cadeaux de naissance brodés au prénom (cape de bain + pochon de crèche), fabriqués à la commande par un atelier (bon de commande par e-mail, module fournisseur).
+Depuis le 12/12/2026, la boutique principale est **SILAZ** : cadeaux de naissance brodés au prénom (cape de bain + pochon de crèche), fabriqués à la commande par un atelier (bon de commande par e-mail, module fournisseur).
 
-- **Une marque = un canal de vente Medusa + une clé publique.** Le site choisit sa marque avec `NEXT_PUBLIC_BRAND` (`apps/storefront/src/lib/brand.ts`) : NELOMA par défaut (`npm run dev`, port 8000, `.env`) ; `sneakr` réveille l'ancienne boutique de baskets (`npm run dev:sneakr`, port 8001, `.env.sneakr`). Cookie de panier propre à chaque marque.
+- **Une marque = un canal de vente Medusa + une clé publique.** Le site choisit sa marque avec `NEXT_PUBLIC_BRAND` (`apps/storefront/src/lib/brand.ts`) : SILAZ par défaut (`npm run dev`, port 8000, `.env`) ; `sneakr` réveille l'ancienne boutique de baskets (`npm run dev:sneakr`, port 8001, `.env.sneakr`). Cookie de panier propre à chaque marque.
 - **Personnalisation** (prénom, motif, écriture, message) validée côté serveur (`POST /store/carts/:id/personalized-items`, `apps/backend/src/lib/personalization.ts`), une ligne de panier par prénom ; articles personnalisés exclus de la rétractation (L221-28, 3°).
 - **Atelier** : fiche imprimable et export CSV (`/admin/supplier-orders/atelier`), encart « Personnalisation » sur la fiche commande.
 - **E-mails** à la marque du canal (métadonnées `brand_name`, `brand_color`, `legal_line`).
-- Données : script `seed-neloma` (canal, clé, dépôt « Atelier NELOMA » avec livraison offerte dès 70 €, produits, atelier). Prix, délais et composition provisoires jusqu'aux échantillons.
+- Données : script `seed-silaz` (canal, clé, dépôt « Atelier SILAZ » avec livraison offerte dès 70 €, produits, atelier). Prix, délais et composition provisoires jusqu'aux échantillons.
 
 ## 6 bis. Offres (Black Friday, Noël) et prix barrés
 

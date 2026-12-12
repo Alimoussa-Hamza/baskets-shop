@@ -8,7 +8,7 @@ import { fabricOf } from "@/lib/personalization"
 /** Photo produit, ou illustration teintée à la couleur du produit tant que vos photos d'échantillons n'existent pas (jamais d'images de marques). */
 export function ProductImage({ src, alt, color, handle, priority = false, sizes = "(min-width:1024px) 25vw, 50vw" }: { src: string | null; alt: string; color?: string | null; handle?: string | null; priority?: boolean; sizes?: string }) {
   if (src) return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
-  if (BRAND.id === "neloma") return (
+  if (BRAND.id === "silaz") return (
     <div className="flex h-full w-full items-center justify-center" style={{ background: tint(fabricOf(color).fabric, 0.22, "#f6f1e7") }}>
       <CraftArt kind={artKindOf(handle)} color={color} className="w-[86%] max-w-[440px]" label={`${alt} (photo à venir)`} />
     </div>)

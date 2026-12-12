@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/space-grotesk";
-/* NELOMA : titres (Young Serif) et écriture « douce » de l'aperçu de broderie (Pacifico) */
+/* SILAZ : titres (Young Serif) et écriture « douce » de l'aperçu de broderie (Pacifico) */
 @import "@fontsource/young-serif";
 @import "@fontsource/pacifico";
 
@@ -45,11 +45,11 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 @media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
 @utility link { @apply text-accent underline underline-offset-2 hover:text-accent-ink; }
 
-/* Marque NELOMA (attribut data-brand posé sur <html>) : écru naturel, sable chaud, vert sauge, vieux rose et terre
+/* Marque SILAZ (attribut data-brand posé sur <html>) : écru naturel, sable chaud, vert sauge, vieux rose et terre
    cuite. Texte en brun profond tiré de la terre cuite (12:1 sur l'écru) ; boutons en terre cuite foncée (5,5:1) ;
    la terre cuite vive (3,96:1) est réservée au décor (monogramme, points de broderie). Hors calque : prend le pas
    sur les variables du thème. */
-html[data-brand="neloma"] {
+html[data-brand="silaz"] {
   --color-paper: #f6f1e7;   /* écru naturel */
   --color-ink: #3b2a22;
   --color-muted: #6e5b4f;   /* 5,7:1 sur l'écru */
@@ -62,7 +62,7 @@ html[data-brand="neloma"] {
   --color-terre: #b5603d;
   --font-display: "Young Serif", Georgia, serif;
 }
-html[data-brand="neloma"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0; }
-html[data-brand="neloma"] .btn { border-radius: 999px; }
+html[data-brand="silaz"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0; }
+html[data-brand="silaz"] .btn { border-radius: 999px; }
 /* Composants partagés avec l'ancienne boutique : pas de capitales ni d'interlettrage large pour cette marque */
-html[data-brand="neloma"] .uppercase { text-transform: none; letter-spacing: 0.005em; }
+html[data-brand="silaz"] .uppercase { text-transform: none; letter-spacing: 0.005em; }

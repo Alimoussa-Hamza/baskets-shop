@@ -48,7 +48,7 @@ export function CategoryHero({ crumbs, title, intro, cards, chips, color }: {
             <div className="relative ml-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-[24px] shadow-[0_24px_40px_rgba(17,17,17,0.18)]">
               <Image src={cards.find((c) => c.image)!.image!} alt="" fill sizes="360px" className="object-cover" />
             </div>
-          ) : BRAND.id === "neloma"
+          ) : BRAND.id === "silaz"
             ? <CraftArt kind="duo" color={cards[0]?.colors[1] ?? cards[0]?.colors[0]} name="Prénom" motif="etoile" font="douce" className="ml-auto w-full max-w-[400px]" />
             : <SneakerArt color={color === "#d9cdb8" ? "#f4f3ee" : "#ffffff"} className="w-full max-w-[420px] -rotate-6 drop-shadow-[0_24px_30px_rgba(17,17,17,0.25)]" />}
         </div>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import { BACKEND, admin, adminToken, caption, click, mailText, newShopper, type } from "./outils"
 
-// Cahier « Personnalisation » (docs/qa/CAHIER-DE-TESTS.md, section 8) : boutique NELOMA, lancée par `npm run dev`
+// Cahier « Personnalisation » (docs/qa/CAHIER-DE-TESTS.md, section 8) : boutique SILAZ, lancée par `npm run dev`
 // (dossier apps/storefront, port 8000). Un seul client du début à la fin, curseur visible. Crée de vraies commandes
 // dans la base LOCALE. Les cas « admin » demandent ADMIN_EMAIL et ADMIN_PASSWORD.
 const SHOP = process.env.STORE_URL ?? "http://localhost:8000"
@@ -91,7 +91,7 @@ test("PERS-05 Deux coffrets de même coloris, deux prénoms : deux lignes", asyn
   await expect(page).toHaveURL(/\/panier/)
   await expect(page.getByText("Prénom : Léo")).toBeVisible()
   await expect(page.getByText("Prénom : Chloé")).toBeVisible()
-  await expect(page.getByRole("heading", { name: "Coffret Duo Crèche & Bain personnalisé" })).toHaveCount(2)
+  await expect(page.getByRole("heading", { name: "Duo Crèche & Bain — Cape + Pochon brodés" })).toHaveCount(2)
 })
 
 test("PERS-06 Article standard (lingettes) : sans case, livraison offerte dès 70 €", async () => {
@@ -146,7 +146,7 @@ test("PERS-08 Rétractation : coffrets exclus (L221-28), lingettes rétractables
   await expect(page.getByRole("heading", { name: "Rétractation enregistrée" })).toBeVisible()
   const ack = await mailText(email, /rétractation/i)
   expect(ack).toContain("Lot de 2 lingettes")
-  expect(ack).not.toContain("Coffret Duo")
+  expect(ack).not.toContain("Duo Crèche & Bain")
 })
 
 test("PERS-09 Admin : encart Personnalisation, fiche atelier et export CSV (admin)", async ({ browser }, info) => {

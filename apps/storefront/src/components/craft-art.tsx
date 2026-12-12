@@ -1,6 +1,6 @@
 import { fabricOf } from "@/lib/personalization"
 
-// Illustration des articles NELOMA tant que les photos d'échantillons n'existent pas, et aperçu de
+// Illustration des articles SILAZ tant que les photos d'échantillons n'existent pas, et aperçu de
 // la personnalisation : prénom et motif « brodés » sur la capuche de la cape et sur le pochon.
 // Aperçu indicatif : la mise en page réelle est ajustée par l'atelier pour la broderie.
 

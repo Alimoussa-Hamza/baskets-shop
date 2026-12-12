@@ -1,8 +1,8 @@
-# Cahier de tests – NELOMA et ancienne boutique de baskets (en sommeil)
+# Cahier de tests – SILAZ et ancienne boutique de baskets (en sommeil)
 
 Version 1.2 – 12/12/2026. Périmètre : backend Medusa `http://localhost:9000` et deux boutiques sur le même code :
 
-- **NELOMA** (boutique principale) : `npm run dev` dans `apps/storefront`, port 8000. Cas PERS (section 8).
+- **SILAZ** (boutique principale) : `npm run dev` dans `apps/storefront`, port 8000. Cas PERS (section 8).
 - **Baskets réhaussantes**, en sommeil depuis le 12/12/2026 : `npm run dev:sneakr`, port 8001. Cas des sections 1 à 7, gardés pour un éventuel retour et parce qu'ils couvrent le panier, la commande et la rétractation communs.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé dans `e2e/qa/cahier.spec.ts`. Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
@@ -11,7 +11,7 @@ Chaque cas porte un identifiant. Le même identifiant est le nom du test automat
 
 | Commande (dossier `e2e/`) | Effet |
 |---|---|
-| `npm run qa` | Cas NELOMA (section 8), navigateur visible, curseur ralenti, vidéo de chaque test |
+| `npm run qa` | Cas SILAZ (section 8), navigateur visible, curseur ralenti, vidéo de chaque test |
 | `npm run qa:baskets` | Cas de la boutique de baskets en sommeil (sections 1 à 7) |
 | `npm run e2e` | Suite historique de la boutique de baskets (Stripe, rétractation partielle…) |
 | `npm run qa -- -g "PERS-04"` | Un seul cas |
@@ -100,7 +100,7 @@ Les tests créent de vraies commandes dans la base **locale**. Ne jamais les poi
 | ADM-01 | Modification dans l'admin (admin) | Changer le sous-titre d'un modèle dans l'admin | Visible sur la fiche en moins de 10 s, puis remis à l'identique | P2 |
 | ERR-01 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur JavaScript dans la page | P1 |
 
-## 8. Personnalisation – boutique NELOMA
+## 8. Personnalisation – boutique SILAZ
 
 Boutique principale, lancée par `npm run dev` (dossier `apps/storefront`, port 8000). Suite : `e2e/qa/personnalisation.spec.ts`.
 
@@ -119,7 +119,7 @@ Boutique principale, lancée par `npm run dev` (dossier `apps/storefront`, port 
 
 Lancer : `npm run qa` (dossier `e2e/`), avec `ADMIN_EMAIL` et `ADMIN_PASSWORD` pour PERS-09.
 
-Contrôle complémentaire du 12/12/2026 : 15 pages NELOMA parcourues, aucun mot lié aux baskets (texte visible, titres, méta, libellés) ; les adresses de la boutique de baskets répondent 404 sur NELOMA.
+Contrôle complémentaire du 12/12/2026 : 15 pages SILAZ parcourues, aucun mot lié aux baskets (texte visible, titres, méta, libellés) ; les adresses de la boutique de baskets répondent 404 sur SILAZ.
 
 ## Hors périmètre automatisé (à faire à la main)
 
@@ -137,3 +137,4 @@ Contrôle complémentaire du 12/12/2026 : 15 pages NELOMA parcourues, aucun mot 
 | 04/11/2026 | 1.0 | **33/33 réussis** (1 min 24) | Chrome visible, cas admin inclus ; suite e2e historique : 8 réussis, 6 sautés (doublons iPhone prévus) ; aucune anomalie, produits remis à l'identique |
 | 11/12/2026 | 1.1 | **43/43 réussis** (cahier 33 + personnalisation 10) | Next.js 16.4.6 (correctif de sécurité) ; e2e historique 8 réussis, 6 sautés (doublons iPhone prévus) ; corrigé pendant la recette : fiche atelier, l'article standard n'est plus présenté comme « Sans prénom » |
 | 12/12/2026 | 1.2 | **NELOMA 10/10, baskets en sommeil 33/33** | Bascule sur NELOMA (port 8000), baskets sur le port 8001 ; e2e historique 8 réussis, 6 sautés ; e-mails NELOMA vérifiés (mot-symbole, aucune trace des baskets) |
+| 12/12/2026 | 1.3 | **SILAZ 10/10, baskets en sommeil 33/33** | Marque renommée SILAZ (port 8000) ; e2e historique 8 réussis, 6 sautés ; 15 pages SILAZ sans mot lié aux baskets ni ancien nom ; e-mail, fiche atelier et CSV à la marque SILAZ ; références produit DA- passées en SZ- |

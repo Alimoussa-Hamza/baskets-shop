@@ -22,7 +22,7 @@ test("répartit les lignes par fournisseur selon la table supplier_variant", () 
 })
 
 test("la personnalisation suit la ligne jusqu'à l'atelier, une ligne par prénom", () => {
-  const sourcing = new Map([["v1", { supplier_id: "sup_atelier", sku: "DA-DUO-SAUGE", cost_cents: 1800 }]])
+  const sourcing = new Map([["v1", { supplier_id: "sup_atelier", sku: "SZ-DUO-SAUGE", cost_cents: 1800 }]])
   const meta = (name: string) => ({ personalized: true, child_first_name: name, motif: "ourson", font_style: "douce", other: "ignoré" })
   const { bySupplier } = groupLinesBySupplier([
     { id: "l1", title: "Duo", quantity: 1, variant_id: "v1", metadata: meta("Léo") },

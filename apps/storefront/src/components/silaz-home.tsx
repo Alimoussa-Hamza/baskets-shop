@@ -6,7 +6,7 @@ import { ProductCard } from "./product-card"
 import { CraftArt } from "./craft-art"
 import { NameHero } from "./name-hero"
 
-// Accueil NELOMA. L'élément marquant est le héros (prénom brodé en direct) ; le reste reste sobre.
+// Accueil SILAZ. L'élément marquant est le héros (prénom brodé en direct) ; le reste reste sobre.
 const steps = [
   { title: "Vous choisissez", text: "Le coloris, le motif et le style d'écriture, avec l'aperçu sous les yeux." },
   { title: "Vous écrivez le prénom", text: "Tel qu'il doit être brodé, accents et traits d'union compris, puis vous le vérifiez." },
@@ -21,7 +21,7 @@ const faq = [
   { q: "Y a-t-il des cordons ?", a: "Non. La cape n'a pas de cordon coulissant et le pochon ferme par une glissière : pas de lien qui puisse serrer le cou d'un jeune enfant." },
 ]
 
-export async function NelomaHome() {
+export async function SilazHome() {
   const products = await listProducts()
   const cards = products.map(toCard)
   const duo = products.find((p) => p.handle.includes("coffret")) ?? products[0]

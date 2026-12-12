@@ -1,5 +1,5 @@
 // Marque servie par ce site : un même code pour plusieurs boutiques sur le même backend Medusa.
-// NELOMA par défaut. NEXT_PUBLIC_BRAND=sneakr réveille l'ancienne boutique de baskets, en sommeil (voir
+// SILAZ par défaut. NEXT_PUBLIC_BRAND=sneakr réveille l'ancienne boutique de baskets, en sommeil (voir
 // .env.sneakr.example). La clé publique (NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) choisit le canal de vente, donc les
 // produits : marque et clé doivent aller ensemble.
 // Identité légale (GPSR, REP, contact) : variables d'environnement, à compléter avant le lancement.
@@ -7,7 +7,7 @@
 export type Rayon = { label: string; gender?: "female" | "male" }
 
 export type Brand = {
-  id: "sneakr" | "neloma"
+  id: "sneakr" | "silaz"
   name: string
   tagline: string
   description: string
@@ -28,7 +28,7 @@ export type Brand = {
 const env = (k: string | undefined, d: string) => (k && k.trim() ? k.trim() : d)
 const TODO = "[à compléter avant le lancement]"
 
-// En sommeil depuis le 12/12/2026 (NELOMA est la boutique principale) : gardée pour ses tests et un éventuel retour.
+// En sommeil depuis le 12/12/2026 (SILAZ est la boutique principale) : gardée pour ses tests et un éventuel retour.
 const SNEAKR: Brand = {
   id: "sneakr",
   name: "SNEAKR", // placeholder des maquettes : nom de marque à valider (INPI / EUIPO) avant tout achat de domaine
@@ -44,11 +44,11 @@ const SNEAKR: Brand = {
   legal: { contactEmail: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL, TODO), gpsrResponsible: env(process.env.NEXT_PUBLIC_GPSR_RESPONSIBLE, TODO), repIds: [], personalizedNotice: false },
 }
 
-const NELOMA: Brand = {
-  id: "neloma",
-  name: "NELOMA", // nom retenu le 12/12/2026 ; dépôt INPI / EUIPO à faire avant tout achat de domaine
-  tagline: "Cadeaux de naissance brodés au prénom",
-  description: "NELOMA : la cape de bain et le pochon de crèche brodés au prénom de l'enfant, fabriqués à la commande. Livraison en France, offerte dès 70 €.",
+const SILAZ: Brand = {
+  id: "silaz",
+  name: "SILAZ", // nom retenu le 12/12/2026 ; dépôt INPI / EUIPO à faire avant tout achat de domaine
+  tagline: "Maison de naissance, cadeaux brodés au prénom",
+  description: "SILAZ, maison de naissance : la cape de bain et le pochon de crèche brodés au prénom de l'enfant, fabriqués à la commande. Livraison en France, offerte dès 70 €.",
   freeShippingFrom: 70,
   hasSizes: false,
   rayons: { "cadeaux-naissance": { label: "Cadeaux de naissance" } },
@@ -66,4 +66,4 @@ const NELOMA: Brand = {
   },
 }
 
-export const BRAND: Brand = process.env.NEXT_PUBLIC_BRAND === "sneakr" ? SNEAKR : NELOMA
+export const BRAND: Brand = process.env.NEXT_PUBLIC_BRAND === "sneakr" ? SNEAKR : SILAZ

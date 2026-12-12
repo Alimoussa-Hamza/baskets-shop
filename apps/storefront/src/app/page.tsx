@@ -9,7 +9,7 @@ import { FREE_SHIPPING_THRESHOLD, SITE_NAME, TAGLINE } from "@/lib/site"
 import { JsonLd } from "@/components/json-ld"
 import { organizationJsonLd, pageMeta } from "@/lib/seo"
 import { BRAND } from "@/lib/brand"
-import { NelomaHome } from "@/components/neloma-home"
+import { SilazHome } from "@/components/silaz-home"
 
 // Photo réelle d'un produit pour les visuels de l'accueil ; jamais deux fois la même ; illustration à défaut.
 function photoPicker(cards: Card[]) {
@@ -68,7 +68,7 @@ function LiftDiagram() {
 }
 
 export default async function Home() {
-  if (BRAND.id === "neloma") return <><JsonLd data={organizationJsonLd()} /><NelomaHome /></>
+  if (BRAND.id === "silaz") return <><JsonLd data={organizationJsonLd()} /><SilazHome /></>
   const products = await listProducts()
   const cards = products.map(toCard)
   const from = Math.min(...cards.map((c) => c.price).filter((p) => p > 0))

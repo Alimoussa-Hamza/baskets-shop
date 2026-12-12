@@ -19,7 +19,7 @@ export const COLOR_HEX: Record<string, string> = {
 
 /** Pastille de couleur : « Noir/Blanc cuir » → moitié noire, moitié blanche ; inconnue → gris. */
 export function swatch(name: string): string {
-  if (FABRIC[name]) return FABRIC[name].fabric // coloris textiles (NELOMA)
+  if (FABRIC[name]) return FABRIC[name].fabric // coloris textiles (SILAZ)
   if (name.startsWith("Multicolore")) return "conic-gradient(#c8332b, #f2c230, #2f6b4f, #1f4fff, #6f4bb8, #c8332b)"
   const hexes = name.split(" ")[0].split("/").map((c) => COLOR_HEX[c]).filter(Boolean)
   if (hexes.length >= 2) return `linear-gradient(135deg, ${hexes[0]} 50%, ${hexes[1]} 50%)`

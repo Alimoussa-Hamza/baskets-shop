@@ -11,12 +11,12 @@ export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "curre
 const paris = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Paris" }).format(d)
 
 // Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name, brand_color et
-// legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis NELOMA.
+// legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis SILAZ.
 export type Shop = { name: string; legal: string; color: string }
 const str = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
 // Identité légale de l'éditeur : à compléter une fois le statut et l'immatriculation connus.
 const DEFAULT_SHOP: Shop = {
-  name: str(process.env.SHOP_NAME, "NELOMA"),
+  name: str(process.env.SHOP_NAME, "SILAZ"),
   legal: str(process.env.SHOP_LEGAL_LINE, "[Raison sociale, SIRET et adresse à compléter avant le lancement]"),
   color: "#9a4a2c",
 }
