@@ -24,8 +24,8 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
       <section className="py-16 text-center">
         <Removed titles={cart?.removed ?? (retire ? [retire.slice(0, 300)] : undefined)} />
         <h1 className="text-3xl font-bold">Votre panier est vide</h1>
-        <p className="mt-3 text-muted">{BRAND.id === "sneakr" ? "Découvrez nos baskets réhaussantes : quelques centimètres de plus, sans que ça se voie." : "Commencez par le coffret : écrivez le prénom, l'aperçu vous montre la broderie."}</p>
-        <div className="mt-6 flex justify-center gap-3"><Link href={`/${Object.keys(BRAND.rayons)[0]}`} className="btn-primary">{BRAND.hasSizes ? "Voir les modèles" : "Voir les articles"}</Link>{BRAND.hasSizes && <Link href="/guide-des-tailles" className="btn-secondary">Guide des tailles</Link>}</div>
+        <p className="mt-3 text-muted">{"Commencez par le coffret : écrivez le prénom, l'aperçu vous montre la broderie."}</p>
+        <div className="mt-6 flex justify-center gap-3"><Link href={`/${Object.keys(BRAND.rayons)[0]}`} className="btn-primary">Voir les articles</Link></div>
       </section>)
   }
   const chosen = cart.shipping_methods?.[0]
@@ -62,7 +62,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5"><span className="font-semibold">Total TTC</span><span className="font-display text-3xl font-bold">{eur(grand)}</span></div>
           <p className="mt-1 text-right text-xs text-muted">dont TVA : {eur(vat)}</p>
           <Link href="/commande" className="btn-primary mt-6 w-full">Commander</Link>
-          <p className="mt-3 text-center text-xs font-medium uppercase tracking-wide text-muted">Paiement sécurisé</p>
+          <p className="mt-3 text-center text-xs font-medium text-muted">Paiement sécurisé</p>
         </aside>
       </div>
     </>

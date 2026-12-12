@@ -5,7 +5,6 @@ import { BRAND } from "@/lib/brand"
 // des variables d'environnement (lib/brand.ts) et sont à compléter avant le lancement ; textes à faire relire.
 
 export function PersonalizedClause() {
-  if (!BRAND.legal.personalizedNotice) return null
   return (
     <section>
       <h2>Articles personnalisés</h2>
@@ -16,7 +15,6 @@ export function PersonalizedClause() {
 }
 
 export function ProductSafetyBlock() {
-  if (BRAND.id === "sneakr" && !BRAND.legal.repIds.length) return null
   return (
     <section>
       <h2>Sécurité des produits et recyclage</h2>

@@ -1,15 +1,13 @@
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test"
-import { BACKEND, admin, adminToken, caption, click, euros, newShopper, type, waitForMail } from "./outils"
+import { admin, adminToken, caption, click, euros, newShopper, type, waitForMail } from "./outils"
 
-// Exécution du cahier de tests docs/qa/CAHIER-DE-TESTS.md : un test par identifiant, dans l'ordre d'un vrai client,
-// sur un seul navigateur (même panier du début à la fin). Curseur visible, frappe au clavier : à regarder en direct
-// (`npm run qa`) ou en vidéo dans le rapport (`npm run qa:report`). Crée de vraies commandes dans la base LOCALE.
-// Ancienne boutique de baskets, en sommeil : npm run dev:sneakr (dossier apps/storefront, port 8001)
-const BASKETS = process.env.BASKETS_URL ?? "http://localhost:8001"
-const GENRE = "/baskets-rehaussantes"
-const CUIR = `${GENRE}/basses/baskets-rehaussantes-cuir-homme`
-const DAIM = `${GENRE}/basses/baskets-rehaussantes-aspect-daim-homme`
-const EPAISSE = `${GENRE}/basses/baskets-rehaussantes-semelle-epaisse-homme`
+// Cahier de tests de la boutique SILAZ (docs/qa/CAHIER-DE-TESTS.md, sections 1 à 7) : un test par identifiant,
+// dans l'ordre d'un vrai client, sur un seul navigateur (même panier du début à la fin). Le parcours de commande
+// passe par les lingettes, article standard (sans broderie, donc rétractable) ; la personnalisation a sa propre
+// suite (personnalisation.spec.ts). Curseur visible ; crée de vraies commandes dans la base LOCALE.
+const RAYON = "/cadeaux-naissance"
+const WIPES = `${RAYON}/accessoires-personnalises/lot-2-lingettes-lavables-coton`
+const DUO = `${RAYON}/coffrets-naissance/coffret-duo-creche-bain-personnalise`
 
 test.describe.configure({ mode: "serial" })
 
@@ -19,59 +17,46 @@ const email = `qa.${Date.now()}@example.com`
 let orderNo = ""
 
 test.beforeAll(async ({ browser }, info) => {
-  ({ ctx, page } = await newShopper(browser, { viewport: { width: 1440, height: 900 } }, info.project.outputDir + "/videos", BASKETS))
+  ({ ctx, page } = await newShopper(browser, { viewport: { width: 1440, height: 900 } }, info.project.outputDir + "/videos"))
   page.on("pageerror", (e) => jsErrors.push(`${page.url()} : ${e.message}`))
 })
 test.beforeEach(async ({}, info) => { await caption(page, info.title) })
 test.afterEach(async ({}, info) => { await info.attach("écran", { body: await page.screenshot(), contentType: "image/png" }) })
 test.afterAll(async () => { await ctx.close() }) // termine la vidéo
 
+const summaryTotal = async () => euros(await page.getByRole("complementary", { name: "Récapitulatif" }).getByText(/Total TTC/).locator("..").locator("span").last().textContent())
+
 // ---------- 1. Navigation
 test("NAV-02 Bandeau cookies : « Tout refuser » le ferme durablement", async () => {
   await page.goto("/")
   const refuse = page.getByRole("button", { name: "Tout refuser" })
-  await click(page, refuse)
+  // Le badge du mode développement de Next recouvre le bas gauche de l'écran : clic direct sur le bouton
+  await refuse.evaluate((el: HTMLElement) => el.click())
   await expect(refuse).toBeHidden()
   await page.reload()
   await expect(page.getByRole("button", { name: "Tout refuser" })).toBeHidden()
 })
 
-test("NAV-01 Accueil : promesse, prix, modèles", async () => {
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Quelques centimètres de plus")
-  await expect(page.getByText(/À partir de \d+,\d{2}/)).toBeVisible()
-  const cards = page.locator('section[aria-labelledby="modeles"] article')
-  await expect(cards).toHaveCount(4)
-  await expect(cards.locator("img")).toHaveCount(4)
-  await page.mouse.wheel(0, 900); await page.waitForTimeout(600)
-  await expect(page.getByRole("img", { name: /Coupe d'une basket réhaussante/ })).toBeVisible()
+test("NAV-01 Accueil : promesse, prix, articles", async () => {
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Le premier cadeau qui porte son prénom")
+  await expect(page.getByText(/59,90\s€, la cape et son pochon brodés/)).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Pour ses tout premiers moments" })).toBeVisible()
+  await expect(page.locator("main article")).toHaveCount(4)
 })
 
-test("NAV-06 FAQ : une question se déplie", async () => {
-  const q = page.getByText("Est-ce que ça se voit ?")
-  await click(page, q)
-  await expect(page.getByText(/la réhausse est à l'intérieur de la chaussure/)).toBeVisible()
+test("NAV-06 Questions : une réponse se déplie", async () => {
+  await click(page, page.getByText("Combien de temps pour le recevoir ?"))
+  await expect(page.getByText(/Comptez 4 à 6 jours ouvrés/)).toBeVisible()
 })
 
 test("NAV-03 Menu : chaque rubrique s'ouvre", async () => {
   const nav = page.getByRole("navigation", { name: "Principal" })
-  await click(page, nav.getByRole("link", { name: "Tous les modèles" }))
-  await expect(page.getByRole("heading", { level: 1, name: "Baskets réhaussantes" })).toBeVisible()
-  await click(page, nav.getByRole("link", { name: "Basses" }))
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/basses/i)
-  await click(page, nav.getByRole("link", { name: "Sport" }))
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/sport/i)
-  await click(page, nav.getByRole("link", { name: "Guide des tailles" }))
-  await expect(page).toHaveURL(/\/guide-des-tailles$/)
-})
-
-test("NAV-04 Anciennes adresses redirigées vers le rayon", async () => {
-  for (const old of ["/baskets-femme", "/baskets-homme/running/x"]) {
-    const r = await page.request.get(old, { maxRedirects: 0 })
-    expect(r.status(), old).toBe(308)
-    expect(r.headers().location, old).toMatch(/\/baskets-rehaussantes$/)
-  }
-  await page.goto("/baskets-femme")
-  await expect(page).toHaveURL(/\/baskets-rehaussantes$/)
+  await click(page, nav.getByRole("link", { name: "Tout voir" }))
+  await expect(page.getByRole("heading", { level: 1, name: "Cadeaux de naissance" })).toBeVisible()
+  await click(page, nav.getByRole("link", { name: "Coffrets" }))
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coffrets")
+  await click(page, nav.getByRole("link", { name: "Accessoires" }))
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accessoires")
 })
 
 test("NAV-05 Page inexistante : 404 lisible", async () => {
@@ -81,24 +66,19 @@ test("NAV-05 Page inexistante : 404 lisible", async () => {
 })
 
 // ---------- 2. Catalogue
-test("CAT-01 Rayon : texte, catégories, 4 modèles avec photo", async () => {
-  await page.goto(GENRE)
-  await expect(page.getByRole("heading", { level: 1, name: "Baskets réhaussantes" })).toBeVisible()
-  await expect(page.getByText(/semelle réhaussante intégrée sous le talon/)).toBeVisible()
+test("CAT-01 Rayon : texte, catégories, 4 articles", async () => {
+  await page.goto(RAYON)
+  await expect(page.getByRole("heading", { level: 1, name: "Cadeaux de naissance" })).toBeVisible()
+  await expect(page.getByText(/Chez SILAZ, chaque pièce est brodée à son prénom/)).toBeVisible()
   await expect(page.locator("main article")).toHaveCount(4)
-  await expect(page.locator("main article img")).toHaveCount(4)
 })
 
-test("CAT-02 Filtres pointure et couleur", async () => {
+test("CAT-02 Filtre couleur", async () => {
   const panel = page.getByRole("complementary", { name: "Filtres" })
-  await click(page, panel.getByRole("button", { name: "42", exact: true }))
-  await expect(page.getByRole("button", { name: "Retirer le filtre Taille 42" })).toBeVisible()
-  await click(page, panel.getByRole("button", { name: /^Noir/ }))
-  await expect(page.getByRole("button", { name: "Retirer le filtre Noir" })).toBeVisible()
-  const withBoth = await page.locator("main article").count()
-  expect(withBoth).toBeGreaterThan(0)
-  await click(page, page.getByRole("button", { name: "Retirer le filtre Taille 42" }))
-  await click(page, page.getByRole("button", { name: "Retirer le filtre Noir" }))
+  await click(page, panel.getByRole("button", { name: /^Vert Sauge/ }))
+  await expect(page.getByRole("button", { name: "Retirer le filtre Vert Sauge" })).toBeVisible()
+  await expect(page.locator("main article")).toHaveCount(2) // coffret et pochon
+  await click(page, page.getByRole("button", { name: "Retirer le filtre Vert Sauge" }))
   await expect(page.locator("main article")).toHaveCount(4)
 })
 
@@ -112,79 +92,32 @@ test("CAT-03 Tri par prix croissant", async () => {
   expect(prices).toEqual([...prices].sort((a, b) => a - b))
 })
 
-test("CAT-04 Catégorie Sport", async () => {
-  await click(page, page.locator("main").getByRole("link", { name: /^Sport/ }).first())
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Baskets réhaussantes sport/i)
-  await expect(page.locator("main article")).toHaveCount(1)
+test("CAT-04 Catégorie Accessoires", async () => {
+  await click(page, page.locator("main").getByRole("link", { name: /^Accessoires/ }).first())
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accessoires")
+  await expect(page.locator("main article")).toHaveCount(3)
 })
 
-// ---------- 3. Fiche produit
-test("PDP-01 Fiche cuir : photos, prix, délai, pointures", async () => {
-  await page.goto(GENRE)
-  await click(page, page.locator("main article a", { hasText: "Baskets réhaussantes cuir" }))
-  await expect(page).toHaveURL(new RegExp(`${CUIR}$`))
-  await expect(page.getByRole("heading", { level: 1, name: "Baskets réhaussantes cuir" })).toBeVisible()
-  await expect(page.locator("main p.text-2xl")).toContainText("79,00")
-  await expect(page.getByText("Livraison 7-13 jours ouvrés")).toBeVisible()
-  expect(await page.locator("main img").count()).toBeGreaterThanOrEqual(4)
-  expect(await page.locator('button[aria-label^="Taille "]').count()).toBeGreaterThanOrEqual(5)
-})
-
-const mainSrc = () => page.locator("main img").first().getAttribute("src")
-
-test("PDP-02 La grande photo suit la couleur", async () => {
-  const before = await mainSrc()
-  const other = (await page.getByRole("button", { name: "Blanc", exact: true }).getAttribute("aria-pressed")) === "true" ? "Noir" : "Blanc"
-  await click(page, page.getByRole("button", { name: other, exact: true }))
-  await expect.poll(mainSrc).not.toBe(before)
-  const after = await mainSrc()
-  await click(page, page.getByRole("button", { name: other === "Blanc" ? "Noir" : "Blanc", exact: true }))
-  await expect.poll(mainSrc).not.toBe(after)
-})
-
-test("PDP-03 Choix de la réhausse +6 / +8 cm", async () => {
-  for (const h of ["+6 cm", "+8 cm"]) {
-    await click(page, page.getByRole("button", { name: `Réhausse ${h}` }))
-    await expect(page.locator("legend", { hasText: "Réhausse" })).toContainText(h)
-  }
-  await expect(page.getByText("annoncée par le fabricant")).toBeVisible()
-})
-
-test("PDP-04 Version fourrée (aspect daim) et pointures épuisées", async () => {
-  await page.goto(DAIM)
-  await click(page, page.getByRole("button", { name: "Fourrée" }))
-  await expect(page.locator("legend", { hasText: "Version" })).toContainText("Fourrée")
-  const out = page.locator('button[aria-label^="Taille "][disabled]')
-  if (await out.count()) await expect(out.first()).toHaveAttribute("aria-label", /épuisée/)
-  await click(page, page.getByRole("button", { name: "Standard" }))
-  await expect(page.locator("legend", { hasText: "Version" })).toContainText("Standard")
-})
-
-test("PDP-05 Pointure obligatoire avant l'ajout", async () => {
-  await page.goto(CUIR)
-  await click(page, page.getByRole("button", { name: /ajouter au panier/i }))
-  await expect(page.getByRole("alert").filter({ hasText: "Choisissez une taille" })).toBeVisible()
-  await expect(page).toHaveURL(new RegExp(`${CUIR}$`))
-})
-
-test("PDP-06 Ajout au panier", async () => {
-  await click(page, page.locator('button[aria-label^="Taille "]:not([disabled]):not([aria-label*="plus que"])').first())
-  await click(page, page.getByRole("button", { name: /ajouter au panier/i }))
+// ---------- 3. Fiche d'un article standard
+test("PDP-01 Lingettes : prix, délai, ajout sans personnalisation", async () => {
+  await page.goto(WIPES)
+  await expect(page.getByRole("heading", { level: 1, name: "Lot de 2 lingettes lavables en coton" })).toBeVisible()
+  await expect(page.locator("main").getByText("12,90 €").first()).toBeVisible()
+  await expect(page.getByText(/Livré chez vous en 4 à 6 jours ouvrés/)).toBeVisible()
+  await expect(page.getByRole("checkbox")).toHaveCount(0) // pas de case L221-28 : article rétractable
+  await click(page, page.getByRole("button", { name: "Ajouter au panier" }))
   await expect(page).toHaveURL(/\/panier$/)
-  await expect(page.locator("main")).toContainText("Baskets réhaussantes cuir")
   await expect(page.getByRole("link", { name: "Panier, 1 article" })).toBeVisible()
 })
 
 // ---------- 4. Panier
-const total = () => page.getByText(/Total TTC/).locator("..").textContent()
-
 test("CART-01 Quantité + / −", async () => {
-  const before = await total()
-  await click(page, page.getByRole("button", { name: "Ajouter une paire" }))
-  await expect.poll(total).not.toBe(before)
-  await expect(page.getByRole("link", { name: "Panier, 2 articles" })).toBeVisible() // le compteur de l'en-tête suit
-  await click(page, page.getByRole("button", { name: "Retirer une paire" }))
-  await expect.poll(total).toBe(before)
+  const before = await summaryTotal()
+  await click(page, page.getByRole("button", { name: "Ajouter un article" }))
+  await expect.poll(summaryTotal).not.toBe(before)
+  await expect(page.getByRole("link", { name: "Panier, 2 articles" })).toBeVisible()
+  await click(page, page.getByRole("button", { name: "Retirer un article" }))
+  await expect.poll(summaryTotal).toBe(before)
   await expect(page.getByRole("link", { name: "Panier, 1 article" })).toBeVisible()
 })
 
@@ -202,19 +135,17 @@ test("CART-03 Code NOEL10 : −10 % et total cohérent", async () => {
   await expect(summary.getByText("Réduction")).toBeVisible({ timeout: 15_000 })
   const line = async (label: string) => euros(await summary.locator("div").filter({ has: page.locator("dt", { hasText: label }) }).locator("dd").textContent())
   const sub = await line("Sous-total"), discount = await line("Réduction"), shipping = await line("Livraison")
-  const grand = euros(await summary.getByText(/Total TTC/).locator("..").locator("span").last().textContent())
   expect(discount).toBeCloseTo(sub * 0.1, 2)
-  expect(Math.round((sub - discount + shipping) * 100)).toBe(Math.round(grand * 100))
+  expect(Math.round((sub - discount + shipping) * 100)).toBe(Math.round((await summaryTotal()) * 100))
 })
 
 test("CART-04 Suppression : panier vide, puis nouvel article", async () => {
   await click(page, page.getByRole("button", { name: "Supprimer" }))
   await expect(page.getByText("Votre panier est vide")).toBeVisible()
-  await click(page, page.getByRole("link", { name: "Voir les modèles" }))
-  await click(page, page.locator("main article a", { hasText: "semelle épaisse" }))
-  await expect(page).toHaveURL(new RegExp(`${EPAISSE}$`))
-  await click(page, page.locator('button[aria-label^="Taille "]:not([disabled]):not([aria-label*="plus que"])').first())
-  await click(page, page.getByRole("button", { name: /ajouter au panier/i }))
+  await click(page, page.getByRole("link", { name: "Voir les articles" }))
+  await click(page, page.locator("main article a", { hasText: "lingettes" }))
+  await expect(page).toHaveURL(new RegExp(`${WIPES}$`))
+  await click(page, page.getByRole("button", { name: "Ajouter au panier" }))
   await expect(page).toHaveURL(/\/panier$/)
 })
 
@@ -231,9 +162,9 @@ test("CHK-02 Téléphone invalide refusé", async () => {
   await type(page, page.getByLabel("Adresse e-mail"), email)
   await type(page, page.getByLabel("Prénom"), "Camille")
   await type(page, page.getByLabel("Nom", { exact: true }), "Recette")
-  await type(page, page.getByLabel("Adresse de livraison"), "10 rue de la Paix")
-  await type(page, page.getByLabel("Code postal"), "75002")
-  await type(page, page.getByLabel("Ville"), "Paris")
+  await type(page, page.getByLabel("Adresse de livraison"), "1 cours Mirabeau")
+  await type(page, page.getByLabel("Code postal"), "13100")
+  await type(page, page.getByLabel("Ville"), "Aix-en-Provence")
   await type(page, page.getByLabel("Téléphone"), "abc")
   await click(page, page.getByRole("button", { name: /continuer vers la livraison/i }))
   await expect(page.getByText(/numéro de téléphone valide/)).toBeVisible()
@@ -243,7 +174,7 @@ test("CHK-03 Livraison et délai annoncé", async () => {
   await type(page, page.getByLabel("Téléphone"), "06 12 34 56 78")
   await click(page, page.getByRole("button", { name: /continuer vers la livraison/i }))
   await click(page, page.getByRole("button", { name: /continuer vers le paiement/i }))
-  await expect(page.getByText(/7 à 13 jours ouvrés/).first()).toBeVisible()
+  await expect(page.getByText(/4 à 6 jours ouvrés/).first()).toBeVisible()
 })
 
 test("CHK-04 CGV obligatoires", async () => {
@@ -260,7 +191,7 @@ test("CHK-05 Commande confirmée, panier vidé", async () => {
   await expect(page).toHaveURL(/confirmation/, { timeout: 60_000 })
   orderNo = (await page.locator("main").textContent())?.match(/n[°o]\s*(\d+)/i)?.[1] ?? ""
   expect(orderNo, "numéro de commande").not.toBe("")
-  await expect(page.locator("main")).toContainText("7 à 13 jours ouvrés")
+  await expect(page.locator("main")).toContainText("4 à 6 jours ouvrés")
   await expect(page.getByRole("link", { name: "Panier, 0 article" })).toBeVisible()
 })
 
@@ -269,8 +200,8 @@ test("CHK-06 E-mail de confirmation", async () => {
   expect(await waitForMail(email, /Confirmation de votre commande/)).toContain(orderNo)
 })
 
-// ---------- 6. Après-vente
-test("POST-01 Rétractation en ligne + accusé", async () => {
+// ---------- 6. Après-vente et pages légales
+test("POST-01 Rétractation en ligne + accusé (article standard)", async () => {
   expect(orderNo, "dépend de CHK-05").not.toBe("")
   await click(page, page.getByRole("contentinfo").getByRole("link", { name: /rétractation/ }))
   await type(page, page.getByLabel("Numéro de commande"), orderNo)
@@ -279,13 +210,6 @@ test("POST-01 Rétractation en ligne + accusé", async () => {
   await click(page, page.getByRole("button", { name: "Confirmer la rétractation" }))
   await expect(page.getByRole("heading", { name: "Rétractation enregistrée" })).toBeVisible()
   expect(await waitForMail(email, /rétractation/i)).toContain(orderNo)
-})
-
-test("POST-02 Calculateur de pointure", async () => {
-  await click(page, page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Guide des tailles" }))
-  await type(page, page.getByLabel("Longueur du pied (cm)"), "27,5")
-  await click(page, page.getByRole("button", { name: "Calculer" }))
-  await expect(page.getByText(/Pointure conseillée : \d{2}/)).toBeVisible()
 })
 
 test("LEG-01 Toutes les pages du pied de page répondent", async () => {
@@ -298,56 +222,57 @@ test("LEG-01 Toutes les pages du pied de page répondent", async () => {
   }
 })
 
-// ---------- 7. Données (admin) et robustesse
+// ---------- 7. Données (admin), mobile et robustesse
 test("CART-05 Article retiré de la vente : enlevé du panier avec un message (admin)", async () => {
   const token = await adminToken()
   test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
-  const { products } = await admin(token!, "/admin/products?status[]=draft&limit=1&fields=id,handle,title")
+  const { products } = await admin(token!, "/admin/products?handle=lot-2-lingettes-lavables-coton&fields=id,title")
   const p = products[0]
-  await admin(token!, `/admin/products/${p.id}`, { status: "published" })
+  await page.goto(WIPES)
+  await click(page, page.getByRole("button", { name: "Ajouter au panier" }))
+  await expect(page).toHaveURL(/\/panier$/)
+  await admin(token!, `/admin/products/${p.id}`, { status: "draft" })
   try {
-    await expect.poll(async () => (await page.goto(`${GENRE}/x/${p.handle}`))?.status(), { timeout: 20_000 }).toBe(200)
-    await click(page, page.locator('button[aria-label^="Taille "]:not([disabled])').first())
-    await click(page, page.getByRole("button", { name: /ajouter au panier/i }))
-    await expect(page).toHaveURL(/\/panier$/)
+    await page.reload()
+    await expect(page.getByRole("status")).toContainText("n'est plus en vente")
+    await expect(page.getByText("Votre panier est vide")).toBeVisible()
   } finally {
-    await admin(token!, `/admin/products/${p.id}`, { status: "draft" })
+    await admin(token!, `/admin/products/${p.id}`, { status: "published" })
   }
-  await page.reload()
-  await expect(page.getByRole("status")).toContainText("n'est plus en vente")
-  await expect(page.getByText("Votre panier est vide")).toBeVisible()
 })
 
 test("ADM-01 Modification dans l'admin visible en moins de 10 s (admin)", async () => {
   const token = await adminToken()
   test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
-  const { products } = await admin(token!, "/admin/products?handle=baskets-rehaussantes-semelle-epaisse-homme&fields=id,subtitle")
+  const { products } = await admin(token!, "/admin/products?handle=lot-2-lingettes-lavables-coton&fields=id,subtitle")
   const { id, subtitle } = products[0]
   await admin(token!, `/admin/products/${id}`, { subtitle: "Recette QA en cours" })
   try {
-    await expect.poll(async () => { await page.goto(EPAISSE); return page.getByText("Recette QA en cours").isVisible() }, { timeout: 10_000 }).toBe(true)
+    await expect.poll(async () => { await page.goto(WIPES); return page.getByText("Recette QA en cours").isVisible() }, { timeout: 10_000 }).toBe(true)
   } finally {
     await admin(token!, `/admin/products/${id}`, { subtitle })
   }
 })
 
-test("MOB-01 Parcours iPhone : menu, fiche, réhausse, panier", async ({ browser }, info) => {
-  const m = await newShopper(browser, { ...devices["iPhone 13"] }, info.outputDir + "/video-mobile", BASKETS)
+test("MOB-01 Parcours iPhone : menu, personnalisation, panier", async ({ browser }, info) => {
+  const m = await newShopper(browser, { ...devices["iPhone 13"] }, info.outputDir + "/video-mobile")
   const p = m.page
   try {
     await p.goto("/")
     await caption(p, info.title)
     const refuse = p.getByRole("button", { name: "Tout refuser" })
-    if (await refuse.isVisible().catch(() => false)) await click(p, refuse)
+    if (await refuse.isVisible().catch(() => false)) await refuse.evaluate((el: HTMLElement) => el.click())
     await click(p, p.getByRole("button", { name: "Ouvrir le menu" }))
-    await click(p, p.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Réhaussantes", exact: true }))
-    await expect(p.getByRole("heading", { level: 1, name: "Baskets réhaussantes" })).toBeVisible()
-    await click(p, p.locator("main article a", { hasText: "sport" }).first())
-    await click(p, p.getByRole("button", { name: "Réhausse +8 cm" }))
-    await click(p, p.locator('button[aria-label^="Taille "]:not([disabled]):not([aria-label*="plus que"])').first())
-    await click(p, p.getByRole("button", { name: /ajouter au panier/i }))
+    await click(p, p.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Coffrets", exact: true }))
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Coffrets")
+    await click(p, p.locator("main article a").first())
+    await expect(p).toHaveURL(new RegExp(`${DUO}$`))
+    await type(p, p.getByLabel("Son prénom", { exact: true }), "Inès")
+    await click(p, p.getByRole("button", { name: "Vieux Rose" }))
+    await click(p, p.getByRole("checkbox", { name: /J'ai vérifié/ }))
+    await click(p, p.getByRole("button", { name: "Ajouter au panier" }))
     await expect(p).toHaveURL(/\/panier$/)
-    await expect(p.locator("main")).toContainText("+8 cm")
+    await expect(p.locator("main")).toContainText("Prénom : Inès")
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "aucun débordement horizontal").toBe(true)
     await info.attach("écran mobile", { body: await p.screenshot(), contentType: "image/png" })
   } finally { await m.ctx.close() }

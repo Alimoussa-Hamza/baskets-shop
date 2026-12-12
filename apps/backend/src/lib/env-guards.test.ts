@@ -39,5 +39,5 @@ test("production : clé live, CJ hors sandbox, mentions et copie boutique exigé
   const prod = { ...staging, APP_ENV: "production" }
   const p = productionEnvProblems({ ...prod, CJ_SANDBOX: "1" })
   assert.equal(p.length, 4) // sk_test, CJ_SANDBOX, SHOP_LEGAL_LINE, SHOP_NOTIFY_EMAIL
-  assert.deepEqual(productionEnvProblems({ ...prod, STRIPE_API_KEY: "sk_live_x", SHOP_LEGAL_LINE: "SNEAKR, SIRET …", SHOP_NOTIFY_EMAIL: "copie@exemple.fr" }), [])
+  assert.deepEqual(productionEnvProblems({ ...prod, STRIPE_API_KEY: "sk_live_x", SHOP_LEGAL_LINE: "SILAZ, SIRET …", SHOP_NOTIFY_EMAIL: "copie@exemple.fr" }), [])
 })

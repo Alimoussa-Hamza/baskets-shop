@@ -76,7 +76,7 @@ export function Checkout({ initial, total, testPayment, stripeKey, delivery }: {
 
   return (
     <div className="space-y-8">
-      <ol className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.12em]" aria-label="Étapes de la commande">
+      <ol className="flex items-center gap-4 text-xs font-semibold" aria-label="Étapes de la commande">
         {["Coordonnées", "Livraison", "Paiement"].map((l, i) => (
           <li key={l} className={`flex items-center gap-2 ${step >= i + 1 ? "text-ink" : "text-muted"}`} aria-current={step === i + 1 ? "step" : undefined}>
             <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${step >= i + 1 ? "bg-ink text-white" : "bg-line"}`}>{i + 1}</span><span className="hidden sm:inline">{l}</span></li>))}
@@ -102,7 +102,7 @@ export function Checkout({ initial, total, testPayment, stripeKey, delivery }: {
             <div><label className="label" htmlFor="country">Pays</label><select id="country" className="field" disabled><option>France</option></select>
               <p className="mt-1 text-xs text-muted">Livraison en France uniquement pour le moment.</p></div>
             {error && step === 1 && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-            <button className="btn-dark w-full uppercase tracking-wide" disabled={pending}>{pending ? "Vérification…" : "Continuer vers la livraison"}</button>
+            <button className="btn-dark w-full" disabled={pending}>{pending ? "Vérification…" : "Continuer vers la livraison"}</button>
           </form>)}
       </section>
 
@@ -117,7 +117,7 @@ export function Checkout({ initial, total, testPayment, stripeKey, delivery }: {
                   <span className="text-sm font-medium">{o.amount === 0 ? "Offerte" : eur(o.amount)}</span></label>))}
             </fieldset>
             {error && step === 2 && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-            <button className="btn-dark w-full uppercase tracking-wide" disabled={pending}>{pending ? "Enregistrement…" : "Continuer vers le paiement"}</button>
+            <button className="btn-dark w-full" disabled={pending}>{pending ? "Enregistrement…" : "Continuer vers le paiement"}</button>
           </form>)}
       </section>
 

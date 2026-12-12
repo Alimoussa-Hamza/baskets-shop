@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { listProducts } from "@/lib/medusa"
-import { GENRES, inRayon, toCard } from "@/lib/catalog"
+import { GENRES, toCard } from "@/lib/catalog"
 import { CATEGORY_LABEL, GENRE_INTRO } from "@/lib/content"
 import { ProductGrid } from "@/components/product-grid"
 import { CategoryHero } from "@/components/category-hero"
@@ -20,14 +20,14 @@ export async function generateMetadata({ params }: { params: Promise<{ genre: st
   const { genre } = await params
   const g = GENRES[genre]
   if (!g) return {}
-  return pageMeta({ title: g.label, description: `${g.label} : ${BRAND.hasSizes ? "guide des tailles en cm" : "personnalisation au prénom"}, livraison en France${BRAND.hasSizes ? ", retours sous 14 jours" : ""}.`, path: `/${genre}` })
+  return pageMeta({ title: g.label, description: `${g.label} : cadeaux brodés au prénom, réalisés à la commande et livrés en France.`, path: `/${genre}` })
 }
 
 export default async function GenrePage({ params }: { params: Promise<{ genre: string }> }) {
   const { genre } = await params
   const g = GENRES[genre]
   if (!g) notFound()
-  const products = (await listProducts()).filter((p) => inRayon(p, g))
+  const products = await listProducts()
   const cats = [...new Set(products.map((p) => p.categories?.[0]?.handle).filter((x): x is string => !!x))]
   const cards = products.map(toCard)
   return (

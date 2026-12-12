@@ -1,6 +1,6 @@
 import type { Browser, Locator, Page } from "@playwright/test"
 
-// Outils communs aux suites de recette (cahier baskets, personnalisation Douceur d'Atelier) : curseur visible,
+// Outils communs aux suites de recette (cahier de la boutique, personnalisation) : curseur visible,
 // frappe au clavier, lecture des e-mails (Mailpit) et appels à l'API admin.
 export const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025"
 export const BACKEND = process.env.BACKEND_URL ?? "http://localhost:9000"

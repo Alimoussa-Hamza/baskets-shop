@@ -1,55 +1,13 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/space-grotesk";
-/* SILAZ : titres (Young Serif) et écriture « douce » de l'aperçu de broderie (Pacifico) */
+/* Titres (Young Serif) et écriture « douce » de l'aperçu de broderie (Pacifico) */
 @import "@fontsource/young-serif";
 @import "@fontsource/pacifico";
 
-/* Charte « bleue » des maquettes UX Pilot (PDF) – tokens du prompt de design */
+/* Palette SILAZ : écru naturel, sable chaud, vert sauge, vieux rose et terre cuite. Texte en brun profond tiré de
+   la terre cuite (12:1 sur l'écru) ; boutons en terre cuite foncée (5,5:1) ; la terre cuite vive (3,96:1) est
+   réservée au décor (monogramme, points de broderie). */
 @theme {
-  --color-paper: #fafaf8;
-  --color-ink: #111111;
-  --color-muted: #5f5f5a; /* contraste ≥ 4,5:1 sur --color-paper à re-mesurer à l'intégration */
-  --color-line: #e4e4de;
-  --color-accent: #1f4fff;
-  --color-accent-ink: #1a43d9;
-  --color-danger: #b42318;
-  --color-success: #067647;
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
-  --radius-field: 8px;
-  --radius-card: 12px;
-}
-
-html { color-scheme: light; }
-body { @apply bg-paper text-ink font-sans antialiased; line-height: 1.5; overflow-x: clip; /* sections pleine largeur */ }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
-
-/* Focus visible partout (WCAG 2.4.7) */
-:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-
-/* Tailwind 4 : @utility permet de combiner ces classes entre elles avec @apply */
-@utility btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-[8px] px-6 text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-accent text-white hover:bg-accent-ink; }
-@utility btn-secondary { @apply btn border border-ink bg-transparent text-ink hover:bg-ink hover:text-white; }
-@utility btn-dark { @apply btn bg-ink text-white hover:bg-black/80; }
-@utility field { @apply h-12 w-full rounded-[8px] border border-line bg-white px-4 text-[16px] text-ink; }
-@utility label { @apply mb-1 block text-sm font-medium text-ink; }
-@utility card { @apply rounded-[12px] border border-line bg-white; }
-/* Grille « galerie » (sites de référence : Veja, Allbirds) : cartes bord à bord séparées par un filet d'1 px */
-/* Filets portés par les cases (pas par le fond de la grille) : une dernière ligne incomplète reste propre */
-@utility gallery { @apply grid border-l border-t border-line; & > * { @apply border-b border-r border-line; } }
-/* Bandeau défilant ; arrêté si l'utilisateur limite les animations (WCAG 2.2.2) */
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@utility animate-marquee { animation: marquee 32s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
-@utility link { @apply text-accent underline underline-offset-2 hover:text-accent-ink; }
-
-/* Marque SILAZ (attribut data-brand posé sur <html>) : écru naturel, sable chaud, vert sauge, vieux rose et terre
-   cuite. Texte en brun profond tiré de la terre cuite (12:1 sur l'écru) ; boutons en terre cuite foncée (5,5:1) ;
-   la terre cuite vive (3,96:1) est réservée au décor (monogramme, points de broderie). Hors calque : prend le pas
-   sur les variables du thème. */
-html[data-brand="silaz"] {
   --color-paper: #f6f1e7;   /* écru naturel */
   --color-ink: #3b2a22;
   --color-muted: #6e5b4f;   /* 5,7:1 sur l'écru */
@@ -60,9 +18,36 @@ html[data-brand="silaz"] {
   --color-sauge: #a7b59a;
   --color-rose: #d6a39a;
   --color-terre: #b5603d;
+  --color-danger: #b42318;
+  --color-success: #067647;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Young Serif", Georgia, serif;
+  --radius-field: 8px;
+  --radius-card: 12px;
 }
-html[data-brand="silaz"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0; }
-html[data-brand="silaz"] .btn { border-radius: 999px; }
-/* Composants partagés avec l'ancienne boutique : pas de capitales ni d'interlettrage large pour cette marque */
-html[data-brand="silaz"] .uppercase { text-transform: none; letter-spacing: 0.005em; }
+
+html { color-scheme: light; }
+body { @apply bg-paper text-ink font-sans antialiased; line-height: 1.5; overflow-x: clip; /* sections pleine largeur */ }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
+
+/* Focus visible partout (WCAG 2.4.7) */
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* Tailwind 4 : @utility permet de combiner ces classes entre elles avec @apply */
+@utility btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-accent text-white hover:bg-accent-ink; }
+@utility btn-secondary { @apply btn border border-ink bg-transparent text-ink hover:bg-ink hover:text-white; }
+@utility btn-dark { @apply btn bg-ink text-white hover:bg-black/80; }
+@utility field { @apply h-12 w-full rounded-[8px] border border-line bg-white px-4 text-[16px] text-ink; }
+@utility label { @apply mb-1 block text-sm font-medium text-ink; }
+@utility card { @apply rounded-[12px] border border-line bg-white; }
+/* Grille « galerie » : cartes bord à bord séparées par un filet d'1 px */
+/* Filets portés par les cases (pas par le fond de la grille) : une dernière ligne incomplète reste propre */
+@utility gallery { @apply grid border-l border-t border-line; & > * { @apply border-b border-r border-line; } }
+/* Bandeau défilant ; arrêté si l'utilisateur limite les animations (WCAG 2.2.2) */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@utility animate-marquee { animation: marquee 32s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
+/* Cadre en arche (fenêtre de chambre d'enfant, alcôve) : signature visuelle de SILAZ pour les images produit */
+@utility arch { border-radius: 999px 999px 28px 28px; }
+@utility link { @apply text-accent underline underline-offset-2 hover:text-accent-ink; }

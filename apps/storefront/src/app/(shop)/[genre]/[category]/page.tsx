@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { listProducts } from "@/lib/medusa"
-import { GENRES, inRayon, toCard } from "@/lib/catalog"
+import { GENRES, toCard } from "@/lib/catalog"
 import { CATEGORY_INTRO, CATEGORY_LABEL } from "@/lib/content"
 import { ProductGrid } from "@/components/product-grid"
 import { CategoryHero } from "@/components/category-hero"
@@ -18,8 +18,8 @@ export const revalidate = 300
 async function load(genre: string, category: string) {
   const g = GENRES[genre]
   if (!g) return null
-  const products = (await listProducts()).filter((p) => inRayon(p, g) && p.categories?.some((c) => c.handle === category))
-  const all = (await listProducts()).filter((p) => inRayon(p, g))
+  const products = (await listProducts()).filter((p) => p.categories?.some((c) => c.handle === category))
+  const all = await listProducts()
   return products.length ? { g, products, all } : null
 }
 
@@ -27,9 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ genre: st
   const { genre, category } = await params
   const data = await load(genre, category)
   if (!data) return {}
-  const label = `${data.g.label} ${(CATEGORY_LABEL[category] ?? category).toLowerCase()}`
+  const label = CATEGORY_LABEL[category] ?? category
   const n = data.products.length
-  return pageMeta({ title: label, description: `${label} : ${n} modèle${n > 1 ? "s" : ""}, ${BRAND.hasSizes ? "guide des tailles en cm" : "personnalisation au prénom"}, livraison en France${BRAND.hasSizes ? ", retours sous 14 jours" : ""}.`, path: `/${genre}/${category}` })
+  return pageMeta({ title: label, description: `${label} : ${n} article${n > 1 ? "s" : ""} brodé${n > 1 ? "s" : ""} au prénom, réalisé${n > 1 ? "s" : ""} à la commande et livré${n > 1 ? "s" : ""} en France.`, path: `/${genre}/${category}` })
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ genre: string; category: string }> }) {
@@ -46,7 +46,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ genre
         { name: label, url: `${SITE_URL}/${genre}/${category}` }])} />
       <CategoryHero
         color={BRAND.og.background}
-        title={`${data.g.label} ${label.toLowerCase()}`} intro={CATEGORY_INTRO[`${genre}/${category}`]} cards={cards}
+        title={label} intro={CATEGORY_INTRO[`${genre}/${category}`]} cards={cards}
         crumbs={<><Link href="/" className="hover:text-accent">Accueil</Link> <span aria-hidden="true">›</span>{" "}
           <Link href={`/${genre}`} className="hover:text-accent">{data.g.label}</Link> <span aria-hidden="true">›</span> <span className="text-ink">{label}</span></>}
         chips={siblings.map((c) => ({ label: CATEGORY_LABEL[c] ?? c, href: `/${genre}/${c}`, active: c === category, count: data.all.filter((p) => p.categories?.some((x) => x.handle === c)).length }))} />

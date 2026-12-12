@@ -49,7 +49,7 @@ const OffrePage = () => {
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-y-1">
               <Label htmlFor="link" weight="plus">Lien (facultatif)</Label>
-              <Input id="link" value={c.link ?? ""} placeholder="/baskets-femme" onChange={(e) => setC({ ...c, link: e.target.value })} />
+              <Input id="link" value={c.link ?? ""} placeholder="/cadeaux-naissance" onChange={(e) => setC({ ...c, link: e.target.value })} />
               <Text size="xsmall" className="text-ui-fg-subtle">Page de la boutique, commençant par /</Text>
             </div>
             <div className="flex flex-col gap-y-1">

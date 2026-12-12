@@ -1,8 +1,6 @@
-# Architecture – boutique de baskets
+# Architecture – SILAZ, maison de naissance
 
 Document rédigé le 28/10/2026. Légende : **[V]** fait vérifié (source citée) · **[E]** estimation · **[H]** hypothèse à valider.
-
-> Le document de référence « Projet e-commerce baskets » (4 onglets) n'a **pas** été fourni pour cette version. Les éventuelles incohérences avec lui n'ont donc pas pu être contrôlées. À faire dès réception.
 
 ## 1. Décisions (reprises du brief, inchangées)
 
@@ -53,13 +51,13 @@ docker-compose.yml   Postgres 17, Redis 7, Mailpit ; profil `app` = stack compl�
 
 ## 5. Modèle de données
 
-- **Produit = modèle** ; **variante = taille × couleur**. Le regroupement `item_group_id` du flux Merchant Center correspond à l'identifiant du produit Medusa (le flux est généré depuis la même source que le site).
-- Champs requis par Merchant Center (chaussures) : genre, tranche d'âge, couleur, taille, marque, GTIN ou MPN. À porter par les options/métadonnées du produit et de la variante. **[À vérifier]** quels champs natifs de variante Medusa 2.22 couvrent GTIN/MPN (barcode/ean/…) avant de créer des champs custom.
-- Longueur de pied (cm) : donnée de variante utilisée par le guide des tailles.
+- **Produit = article** ; **variante = coloris** (articles fabriqués à la commande : stock non géré). La personnalisation (prénom, motif, écriture, message) n'est pas une variante : elle est portée par la ligne de panier (voir §6 ter). Le regroupement `item_group_id` du flux Merchant Center correspond à l'identifiant du produit Medusa.
+- Champs utiles à Merchant Center : couleur, marque, tranche d'âge, GTIN ou MPN. **[À vérifier]** quels champs natifs de variante Medusa 2.22 couvrent GTIN/MPN (barcode/ean/…) avant de créer des champs custom.
+- Informations produit en métadonnées : `delivery_days`, `composition`, `care`, `safety`, `personalization`.
 - **Modules personnalisés** (squelettes livrés, migrations à générer) :
   - `withdrawal` : demandes de rétractation (brouillon → accusé horodaté).
   - `review` : avis, statut de modération, indicateur « achat vérifié ».
-  - `size-guide` : tables longueur de pied → pointure EU.
+  - `size-guide` : hérité de la boutique précédente, inutilisé par SILAZ (à retirer avec sa migration).
   - `supplier` + `supplier_order` : fournisseurs, accord écrit de revente, commandes fournisseur (voir §5 bis).
 - Génération des migrations : `npx medusa db:generate withdrawal` (idem pour les autres), puis `npm run db:migrate`.
 
@@ -72,25 +70,11 @@ Décision du 29/10/2026 : CJdropshipping pour démarrer, **uniquement des modèl
 - **CJ** : commandes créées avec `payType=3` (création seule) : **aucun paiement automatique**, validation et paiement dans l'espace CJ. `CJ_SANDBOX=1` pour les essais. Limite API : 1 appel/s. Jeton : 180 jours, gardé en mémoire.
 - **Admin** : page « Commandes fournisseur » (`src/admin/routes/supplier-orders`) ; saisie du suivi → e-mail « votre commande est en route » au client. Routes : `GET /admin/supplier-orders`, `POST /admin/supplier-orders/:id/ship`, `POST /admin/supplier-orders/:id/retry`.
 - **Testé en local le 29/10/2026** : transmission par e-mail (Mailpit), coût d'achat, saisie du suivi + e-mail client, idempotence, erreur CJ sans clé. **Non testé** : appel réel à l'API CJ (pas de compte), webhooks CJ.
-- **Import du catalogue CJ** (02/11/2026) : page admin « Import CJ ». Constat : CJ n'a quasiment **aucune basket en entrepôt UE** (2 en DE, 0 en FR/ES) ; le catalogue (~3 750 modèles) est en **stock usine en Chine** → fournisseur « CJ Chine » (pays `cn`, transporteur `CJPacket Ordinary`, ~10 € de port par paire, 4 à 10 jours de transport). Recherche par catégorie CJ (`GET /product/list`, triée par nombre de boutiques revendeuses ; le filtre pays de `/product/listV2` renvoie toujours 0). Fiche : `/product/query` (sans stock) + `/product/stock/getInventoryByPid` (stock par variante). Port : `POST /logistic/freightCalculate`. Import **en brouillon** (`src/lib/cj-import.ts`), règles testées (`src/lib/cj-catalog.ts`) : pointure EU obligatoire (« 42 », « EU42 », « Size42 »), couleurs traduites et combinées (« Noir/Blanc »), matière ajoutée seulement pour départager (« Leather » → « aspect cuir », jamais « cuir » : c'est souvent du PU), **noms de grandes marques refusés**. Prix TTC = coût de revient (achat + port + 3 € de douane hors UE) × `CJ_PRICE_COEF` (2), arrondi en …9 €. Coût de revient et `vid` → `supplier_variant`. Délai annoncé (transport + 3 jours) → métadonnée produit `delivery_days`, affichée sur la fiche, au paiement et à la confirmation. Photos copiées dans notre stockage. Titres et descriptions arrivent en anglais : à réécrire.
+- **Import du catalogue CJ** (02/11/2026) : page admin « Import CJ ». Outil conçu pour le catalogue de la boutique précédente (règles de lecture des tailles et des coloris dans `cj-catalog.ts`, à adapter avant tout import pour SILAZ). Constat de l'époque : catalogue surtout en **stock usine en Chine** → fournisseur « CJ Chine » (pays `cn`, transporteur `CJPacket Ordinary`, ~10 € de port par article, 4 à 10 jours de transport). Recherche par catégorie CJ (`GET /product/list`, triée par nombre de boutiques revendeuses ; le filtre pays de `/product/listV2` renvoie toujours 0). Fiche : `/product/query` (sans stock) + `/product/stock/getInventoryByPid` (stock par variante). Port : `POST /logistic/freightCalculate`. Import **en brouillon** (`src/lib/cj-import.ts`), règles testées (`src/lib/cj-catalog.ts`) : taille EU lue dans la variante, couleurs traduites et combinées (« Noir/Blanc »), matière ajoutée seulement pour départager (« Leather » → « aspect cuir », jamais « cuir » : c'est souvent du PU), **noms de grandes marques refusés**. Prix TTC = coût de revient (achat + port + 3 € de douane hors UE) × `CJ_PRICE_COEF` (2), arrondi en …9 €. Coût de revient et `vid` → `supplier_variant`. Délai annoncé (transport + 3 jours) → métadonnée produit `delivery_days`, affichée sur la fiche, au paiement et à la confirmation. Photos copiées dans notre stockage. Titres et descriptions arrivent en anglais : à réécrire.
 - **Commande CJ** : téléphone du client obligatoire (demandé au checkout) ; option IOSS obligatoire depuis la Chine (`CJ_IOSS_TYPE` : 3 = IOSS de CJ par défaut, 2 = le vôtre) **à valider avec le comptable**. Testé le 02/11/2026 en sandbox : commande acceptée par CJ (référence SD…).
 - **Stock CJ** : job `sync-cj-stock` toutes les 6 h (`GET /product/stock/queryByVid`, ~1 s par variante), recopié dans le dépôt « Fournisseur UE (dropshipping) ». Sans `CJ_API_KEY` : aucun effet.
-- **Admin** (29/10/2026) : page « Fournisseurs » (création, modification, désactivation ; transporteur obligatoire pour CJ) et encart « Fournisseur » sur la fiche produit (fournisseur, référence et prix d'achat HT par variante, marge par paire à TVA 20 %). Routes : `GET/POST /admin/suppliers`, `POST /admin/suppliers/:id`, `POST /admin/products/:id/supplier`. Medusa fusionne les métadonnées : une clé est supprimée en l'envoyant vide.
+- **Admin** (29/10/2026) : page « Fournisseurs » (création, modification, désactivation ; transporteur obligatoire pour CJ) et encart « Fournisseur » sur la fiche produit (fournisseur, référence et prix d'achat HT par variante, marge par article à TVA 20 %). Routes : `GET/POST /admin/suppliers`, `POST /admin/suppliers/:id`, `POST /admin/products/:id/supplier`. Medusa fusionne les métadonnées : une clé est supprimée en l'envoyant vide.
 - **Reste** : import du catalogue CJ, synchro stock/prix planifiée, récupération automatique du suivi (webhook CJ).
-
-## 5 ter. Niche : baskets réhaussantes homme (04/11/2026)
-
-Une seule niche, un seul client (homme 18-40 ans) : des baskets au look normal avec une semelle réhaussante intérieure.
-Choisie sur données CJ (1 052 modèles analysés) : running, plateforme et confort sont saturés ou concurrencés par
-Temu/Shein ; les réhaussantes ont peu de concurrence chez CJ et se vendent 90-200 € chez les marques spécialisées.
-
-- Rayon unique `GENRES` = `/baskets-rehaussantes`, catégories `basses` et `sport` ; les anciens produits sont en brouillon.
-- La réhausse annoncée par le fabricant fait partie du coloris CJ (« White Height Increased By 8 ») : l'import l'écrit
-  « Blanc +8 cm » (`LIFT` dans `cj-catalog.ts`), la fiche produit la propose comme un choix séparé (`colorParts`),
-  les listes et filtres ne montrent que la couleur.
-- Hauteurs toujours « annoncées par le fabricant » tant qu'elles n'ont pas été mesurées sur échantillon (pratique trompeuse sinon).
-- Modèles refusés : copies de silhouettes déposées (Air Force 1, Dunk, Valentino Rockstud, bande Gucci), logos sur photos.
-- À faire : semelles réhaussantes seules en vente additionnelle (pas de pointure EU chez CJ : autre type de fiche).
 
 ## 6. Paiement et stock
 
@@ -105,11 +89,11 @@ Temu/Shein ; les réhaussantes ont peu de concurrence chez CJ et se vendent 90-2
   5. **Bug connu n°2 (cache de stock)** : stock modifié → visible **immédiatement** par l'API boutique (pas de cache périmé côté Medusa). La page produit de la boutique reste en cache ISR 5 min (le panier refuse correctement). **Bug trouvé à la place** : désactiver puis réactiver « Gérer le stock » d'une variante dans l'admin échoue (« Inventory item with sku … already exists ») et laisse la variante **sans gestion de stock** (vendable sans limite). Réparation : `npx medusa exec ./src/scripts/relink-inventory.ts [sku]`. Consigne : ne pas décocher « Gérer le stock » dans l'admin.
 - E-mails transactionnels : provider SMTP maison (`apps/backend/src/modules/smtp-notification`, nodemailer 10.2.1) compatible Resend (smtp.resend.com) et Brevo (smtp-relay.brevo.com) ; modèles dans `src/lib/emails.ts`. Envoyés : confirmation de commande (`order.placed`) et accusé de rétractation (`withdrawal.acknowledged`), copie cachée à `SHOP_NOTIFY_EMAIL`. **Vérifié en local le 28/10/2026** avec un serveur SMTP de capture (contenu, destinataires, Bcc non visible). **Non vérifié** : envoi réel via Resend/Brevo, SPF/DKIM/DMARC du domaine, rejeu si le SMTP est coupé, rétractation partielle. Sans `SMTP_HOST`, aucun e-mail n'est envoyé (avertissement en log) : à interdire en production.
 
-## 6 ter. Plusieurs marques sur le même code : SILAZ (principale) et baskets (en sommeil)
+## 6 ter. SILAZ, maison de naissance
 
-Depuis le 12/12/2026, la boutique principale est **SILAZ** : cadeaux de naissance brodés au prénom (cape de bain + pochon de crèche), fabriqués à la commande par un atelier (bon de commande par e-mail, module fournisseur).
+Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés au prénom (cape de bain + pochon de crèche), fabriqués à la commande par un atelier (bon de commande par e-mail, module fournisseur). La boutique précédente reste consultable dans l'historique git (étiquette `archive/boutique-precedente`).
 
-- **Une marque = un canal de vente Medusa + une clé publique.** Le site choisit sa marque avec `NEXT_PUBLIC_BRAND` (`apps/storefront/src/lib/brand.ts`) : SILAZ par défaut (`npm run dev`, port 8000, `.env`) ; `sneakr` réveille l'ancienne boutique de baskets (`npm run dev:sneakr`, port 8001, `.env.sneakr`). Cookie de panier propre à chaque marque.
+- **Canal de vente Medusa « SILAZ » + sa clé publique** (`NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`) ; identité, rayons et mentions légales dans `apps/storefront/src/lib/brand.ts`. Le backend sait servir plusieurs canaux (un site par canal) si une autre marque s'ajoute un jour.
 - **Personnalisation** (prénom, motif, écriture, message) validée côté serveur (`POST /store/carts/:id/personalized-items`, `apps/backend/src/lib/personalization.ts`), une ligne de panier par prénom ; articles personnalisés exclus de la rétractation (L221-28, 3°).
 - **Atelier** : fiche imprimable et export CSV (`/admin/supplier-orders/atelier`), encart « Personnalisation » sur la fiche commande.
 - **E-mails** à la marque du canal (métadonnées `brand_name`, `brand_color`, `legal_line`).
@@ -130,7 +114,7 @@ Depuis le 12/12/2026, la boutique principale est **SILAZ** : cadeaux de naissanc
 
 **Points de vigilance.**
 - La date du 19/06/2026 provient de sources secondaires (cabinets, presse e-commerce) ; la page service-public consultée ne la mentionne pas. [V] via sources secondaires uniquement.
-- Les sources secondaires citent le « décret n° 2026-3 » pour l'e-commerce ; or son intitulé officiel sur Légifrance concerne la **commercialisation à distance de services financiers**. La base à citer pour des baskets : ordonnance n° 2026-2 du 05/01/2026 + articles L221-21 / D221-5 / R221-3. À faire confirmer par un juriste.
+- Les sources secondaires citent le « décret n° 2026-3 » pour l'e-commerce ; or son intitulé officiel sur Légifrance concerne la **commercialisation à distance de services financiers**. La base à citer pour des biens : ordonnance n° 2026-2 du 05/01/2026 + articles L221-21 / D221-5 / R221-3. À faire confirmer par un juriste.
 - Sanction : la page mentionne 15 000 € (personne physique) / 75 000 € (société) pour défaut d'information sur le droit de rétractation ; rien de spécifique sur l'absence de la fonctionnalité. Autre risque cité par la presse : prolongation du délai de rétractation en cas de non-conformité [E].
 
 **Implémentation livrée.**
@@ -143,7 +127,7 @@ Depuis le 12/12/2026, la boutique principale est **SILAZ** : cadeaux de naissanc
 
 ## 8. SEO
 
-- URLs `/baskets-femme/running/nom-modele` ; titre, méta et H1 uniques ; canonicals ; sitemap dynamique (squelette) ; JSON-LD Product/Offer/AggregateRating/BreadcrumbList (`apps/storefront/src/lib/jsonld.ts`). AggregateRating uniquement avec de vrais avis approuvés.
+- URLs `/cadeaux-naissance/coffrets-naissance/nom-article` ; titre, méta et H1 uniques ; canonicals ; sitemap dynamique (squelette) ; JSON-LD Product/Offer/AggregateRating/BreadcrumbList (`apps/storefront/src/lib/jsonld.ts`). AggregateRating uniquement avec de vrais avis approuvés.
 - Filtres : canonical vers la catégorie, `robots.txt` bloque `sort=`/`filter=` ; n'indexer que les combinaisons à demande réelle, avec intro de 100 à 200 mots.
 - Objectifs : LCP < 2,5 s, INP < 200 ms (mesure RUM Matomo + PageSpeed avant mise en ligne).
 - Calendrier réaliste : 8 à 12 mois sur domaine neuf [E]. Aucune promesse de première place.

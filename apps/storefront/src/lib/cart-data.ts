@@ -1,11 +1,9 @@
 import { cookies } from "next/headers"
 import { medusa, MedusaError } from "./medusa"
-import { BRAND } from "./brand"
 
-// Un panier appartient au canal de vente d'une marque : cookie propre à chaque marque (les cookies ne
-// distinguent pas les ports, deux boutiques en local partageraient sinon le même panier).
-export const CART_COOKIE = BRAND.id === "sneakr" ? "cart_id" : `cart_id_${BRAND.id}`
-export const ORDER_COOKIE = BRAND.id === "sneakr" ? "last_order" : `last_order_${BRAND.id}`
+// Cookies propres à SILAZ : un panier appartient au canal de vente de la boutique
+export const CART_COOKIE = "cart_id_silaz"
+export const ORDER_COOKIE = "last_order_silaz"
 
 export type CartItem = {
   id: string; title: string; variant_title?: string | null; quantity: number

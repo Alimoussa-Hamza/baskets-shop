@@ -6,20 +6,19 @@ import { CookieSettingsButton } from "./cookie-banner"
 
 export function Footer() {
   const col = "space-y-2 text-sm"
-  const h = "mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink"
+  const h = "mb-3 font-display text-base text-ink"
   return (
-    <footer className="mt-24 border-t border-line bg-white">
+    <footer className="mt-24 border-t border-line bg-paper">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 md:grid-cols-4">
         <div>
-          <p className="font-display text-2xl font-bold">{BRAND.id === "sneakr" ? <>{SITE_NAME}<span className="text-accent">.</span></> : <Logo name={SITE_NAME} />}</p>
-          <p className="mt-3 max-w-xs text-sm text-muted">{TAGLINE}. {BRAND.id === "sneakr" ? "Réhausse invisible, livraison en France." : "Fabriqués à la commande, livrés en France."}</p>
+          <Logo name={SITE_NAME} className="block h-12 w-auto" />
+          <p className="mt-3 max-w-xs text-sm text-muted">{TAGLINE}. Fabriqués à la commande, livrés en France.</p>
         </div>
         <nav aria-label="Boutique"><h2 className={h}>Boutique</h2>
           <ul className={col}>
-            {Object.entries(BRAND.rayons).map(([slug, r]) => <li key={slug}><Link href={`/${slug}`} className="hover:text-accent">{BRAND.id === "sneakr" ? `Toutes les ${r.label.toLowerCase()}` : r.label}</Link></li>)}
-            {Object.keys(BRAND.rayons).flatMap((slug) => Object.entries(BRAND.categoryLabel).filter(([c]) => BRAND.id !== "sneakr" || ["basses", "sport"].includes(c)).map(([c, label]) => (
+            {Object.entries(BRAND.rayons).map(([slug, r]) => <li key={slug}><Link href={`/${slug}`} className="hover:text-accent">{r.label}</Link></li>)}
+            {Object.keys(BRAND.rayons).flatMap((slug) => Object.entries(BRAND.categoryLabel).map(([c, label]) => (
               <li key={`${slug}/${c}`}><Link href={`/${slug}/${c}`} className="hover:text-accent">{label}</Link></li>)))}
-            {BRAND.hasSizes && <li><Link href="/guide-des-tailles" className="hover:text-accent">Guide des tailles</Link></li>}
           </ul></nav>
         <nav aria-label="Aide"><h2 className={h}>Aide</h2>
           <ul className={col}>

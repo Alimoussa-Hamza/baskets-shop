@@ -8,10 +8,9 @@ type Sort = "pertinence" | "prix-asc" | "prix-desc"
 const PAGE = 12
 
 // Filtrage côté navigateur : aucune URL filtrée n'existe, donc rien à désindexer ; la page reste statique (ISR).
-// Les combinaisons à vraie demande (ex. /baskets-rehaussantes/sport) sont de vraies catégories, avec leur propre texte.
+// Les combinaisons à vraie demande (ex. /cadeaux-naissance/coffrets-naissance) sont de vraies catégories, avec leur propre texte.
 // Mobile et tablette : barre compacte + panneau (bas d'écran sur mobile, côté droit sur tablette). Ordinateur : colonne latérale.
 export function ProductGrid({ cards }: { cards: Card[] }) {
-  const [size, setSize] = useState<string | null>(null)
   const [color, setColor] = useState<string | null>(null)
   const [maxPrice, setMaxPrice] = useState<number | null>(null)
   const [sort, setSort] = useState<Sort>("pertinence")
@@ -20,7 +19,6 @@ export function ProductGrid({ cards }: { cards: Card[] }) {
   const openerRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
-  const sizes = useMemo(() => [...new Set(cards.flatMap((c) => c.sizesInStock))].sort((a, b) => Number(a) - Number(b)), [cards])
   const colors = useMemo(() => [...new Set(cards.flatMap((c) => c.colors))], [cards])
   const prices = cards.map((c) => c.price)
   const lo = Math.floor(Math.min(...prices, Infinity) || 0)
@@ -28,18 +26,17 @@ export function ProductGrid({ cards }: { cards: Card[] }) {
   const cap = maxPrice ?? hi
 
   const list = useMemo(() => {
-    const out = cards.filter((c) => (!size || c.sizesInStock.includes(size)) && (!color || c.colors.includes(color)) && c.price <= cap)
+    const out = cards.filter((c) => (!color || c.colors.includes(color)) && c.price <= cap)
     if (sort === "prix-asc") out.sort((a, b) => a.price - b.price)
     if (sort === "prix-desc") out.sort((a, b) => b.price - a.price)
     return out
-  }, [cards, size, color, cap, sort])
+  }, [cards, color, cap, sort])
 
   const active = [
-    size && { label: `Taille ${size}`, clear: () => setSize(null) },
     color && { label: color, clear: () => setColor(null) },
     maxPrice !== null && maxPrice < hi && { label: `Jusqu'à ${eur(maxPrice)}`, clear: () => setMaxPrice(null) },
   ].filter(Boolean) as { label: string; clear: () => void }[]
-  const reset = () => { setSize(null); setColor(null); setMaxPrice(null); setShown(PAGE) }
+  const reset = () => { setColor(null); setMaxPrice(null); setShown(PAGE) }
   const count = `${list.length} résultat${list.length > 1 ? "s" : ""}`
 
   // Panneau ouvert : page figée, Échap ferme, focus sur « Fermer » puis rendu au bouton « Filtres ».
@@ -53,20 +50,12 @@ export function ProductGrid({ cards }: { cards: Card[] }) {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); openerRef.current?.focus() }
   }, [sheet])
 
-  const heading = "text-xs font-semibold uppercase tracking-[0.12em]"
-  const sizeChip = (on: boolean) => `h-11 rounded-[8px] border text-sm transition-colors ${on ? "border-ink bg-ink font-semibold text-white" : "border-line bg-white hover:border-ink"}`
+  const heading = "text-xs font-semibold"
   const colorChip = (on: boolean) => `inline-flex h-10 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-sm transition-colors ${on ? "border-ink bg-ink font-semibold text-white" : "border-line bg-white hover:border-ink"}`
 
   // Rendu deux fois (colonne et panneau) : `idp` garde des id uniques.
   const panel = (idp: string) => (
     <div className="divide-y divide-line">
-      {sizes.length > 0 && (
-        <div role="group" aria-labelledby={`${idp}-taille`} className="pb-6">
-          <h3 id={`${idp}-taille`} className={heading}>Taille EU</h3>
-          <div className="mt-3 grid grid-cols-5 gap-2 lg:grid-cols-4">{sizes.map((s) => (
-            <button key={s} type="button" aria-pressed={size === s} className={sizeChip(size === s)} onClick={() => { setSize(size === s ? null : s); setShown(PAGE) }}>{s}</button>))}
-          </div>
-        </div>)}
       {colors.length > 0 && (
         <div role="group" aria-labelledby={`${idp}-couleur`} className="py-6">
           <h3 id={`${idp}-couleur`} className={heading}>Couleur</h3>
@@ -91,7 +80,7 @@ export function ProductGrid({ cards }: { cards: Card[] }) {
     <div className="grid gap-10 lg:grid-cols-[260px_1fr]">
       <aside aria-label="Filtres" className="hidden lg:block lg:sticky lg:top-24 lg:self-start">
         <div className="mb-6 flex items-center justify-between border-b border-line pb-4">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em]">Filtres</h2>
+          <h2 className="text-sm font-semibold">Filtres</h2>
           {active.length > 0 && <button type="button" onClick={reset} className="link text-sm">Effacer</button>}
         </div>
         {panel("col")}

@@ -1,7 +1,7 @@
-# Boutique de baskets
+# SILAZ, maison de naissance
 
-Monorepo : `apps/backend` (Medusa 2.22.1), `apps/storefront` (Next.js 16.4.3), infra locale Docker.
-Documents : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/BUSINESS_PLAN.md`](docs/BUSINESS_PLAN.md) · [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) (staging sur Railway).
+Monorepo : `apps/backend` (Medusa 2.22.1), `apps/storefront` (Next.js 16.4.6), infra locale Docker.
+Documents : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) (staging sur Railway).
 
 ## Démarrage local
 

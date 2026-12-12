@@ -11,8 +11,8 @@ export default async function seedTestOrder({ container }: ExecArgs) {
     currency_code: "eur",
     email: "client.test@example.com",
     items: [
-      { title: "Basket Running Test - 41 - Noir", quantity: 1, unit_price: 7083 },
-      { title: "Basket Urbaine Test - 38 - Blanc", quantity: 1, unit_price: 6500 },
+      { title: "Duo Crèche & Bain test - Vert Sauge", quantity: 1, unit_price: 4992 },
+      { title: "Lingettes lavables test - Blanc naturel", quantity: 1, unit_price: 1075 },
     ],
   })
   container.resolve("logger").info(`Commande de test créée : n°${order.display_id} (client.test@example.com)`)

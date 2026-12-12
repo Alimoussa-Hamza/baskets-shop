@@ -107,7 +107,7 @@ export const ProductSupplierSchema = z.object({
 export const CjImportSchema = z.object({
   supplier_id: z.string().max(64),
   category_id: z.string().max(64),
-  gender: z.enum(["female", "male"]), // rayons de la boutique : baskets-femme, baskets-homme
+  gender: z.enum(["female", "male"]), // genre du rayon, pour l'outil d'import CJ
 })
 
 // Bandeau d'offre (Black Friday, Noël…) : lien interne uniquement, date de fin facultative

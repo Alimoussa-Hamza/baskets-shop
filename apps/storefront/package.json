@@ -1,5 +1,5 @@
 {
-  "name": "baskets-storefront",
+  "name": "silaz-storefront",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -9,12 +9,10 @@
     "dev": "next dev -p 8000",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "dev:sneakr": "sh -c 'set -a && . ./.env.sneakr && set +a && exec next dev -p 8001'"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
-    "@fontsource-variable/space-grotesk": "5.3.0",
     "@fontsource/pacifico": "5.3.1",
     "@fontsource/young-serif": "5.3.1",
     "@stripe/react-stripe-js": "7.0.0",

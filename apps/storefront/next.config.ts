@@ -4,8 +4,6 @@ const backend = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "http://localhost:
 const mediaHost = process.env.NEXT_PUBLIC_MEDIA_HOST // ex : cdn.example.com (R2/S3)
 
 const config: NextConfig = {
-  // Deux marques en local depuis ce dossier (ports 8000 et 8001) : un dossier de build chacune
-  distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   poweredByHeader: false,
   images: {
@@ -17,14 +15,6 @@ const config: NextConfig = {
       ...(mediaHost ? [{ protocol: "https" as const, hostname: mediaHost }] : []),
       ...(process.env.NODE_ENV !== "production" ? [{ protocol: "http" as const, hostname: "localhost", port: "9000" }] : []),
     ],
-  },
-  // Anciens rayons (avant la niche « baskets réhaussantes », 04/11/2026) : favoris et liens externes ne tombent pas en 404
-  async redirects() {
-    if (process.env.NEXT_PUBLIC_BRAND !== "sneakr") return [] // anciennes adresses de la boutique de baskets seulement
-    return [
-      { source: "/baskets-femme/:path*", destination: "/baskets-rehaussantes", permanent: true },
-      { source: "/baskets-homme/:path*", destination: "/baskets-rehaussantes", permanent: true },
-    ]
   },
   async headers() {
     return [

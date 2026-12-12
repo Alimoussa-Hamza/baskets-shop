@@ -10,8 +10,7 @@ export default defineConfig({
   workers: 1, // les deux appareils partagent la même base et le même Mailpit
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    // Suite historique de l'ancienne boutique de baskets, en sommeil : npm run dev:sneakr (port 8001)
-    baseURL: process.env.BASKETS_URL ?? "http://localhost:8001",
+    baseURL: process.env.STORE_URL ?? "http://localhost:8000",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

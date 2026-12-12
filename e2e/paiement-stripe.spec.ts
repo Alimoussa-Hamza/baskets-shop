@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test"
 
 // Paiement réel en MODE TEST Stripe (cartes de test officielles). Ignoré si Stripe n'est pas configuré.
 // Prérequis : clés de test dans les .env, `stripe listen --forward-to localhost:9000/hooks/payment/stripe_stripe`.
+// Article standard (lingettes) : le paiement est le même pour un article personnalisé.
+const WIPES = "/cadeaux-naissance/accessoires-personnalises/lot-2-lingettes-lavables-coton"
 test.describe.configure({ mode: "serial" })
 test.use({ viewport: { width: 1280, height: 900 } })
 test.beforeEach(({}, info) => test.skip(info.project.name !== "ordinateur", "un seul appareil suffit pour Stripe"))
@@ -9,19 +11,17 @@ test.beforeEach(({}, info) => test.skip(info.project.name !== "ordinateur", "un 
 async function toPayment(page: Page, email: string) {
   await page.goto("/")
   const refuse = page.getByRole("button", { name: "Tout refuser" })
-  if (await refuse.isVisible()) await refuse.click()
-  await page.goto("/baskets-rehaussantes")
-  await page.locator("article a").first().click()
-  await page.locator('button[aria-label^="Taille "]:not([disabled]):not([aria-label*="plus que"])').first().click()
+  if (await refuse.isVisible()) await refuse.evaluate((el: HTMLElement) => el.click()) // badge du mode dev posé dessus
+  await page.goto(WIPES)
   await page.getByRole("button", { name: /ajouter au panier/i }).click()
   await expect(page).toHaveURL(/\/panier$/)
   await page.getByRole("link", { name: "Commander" }).or(page.getByRole("button", { name: "Commander" })).first().click()
   await page.getByLabel("Adresse e-mail").fill(email)
   await page.getByLabel("Prénom").fill("Camille")
   await page.getByLabel("Nom", { exact: true }).fill("Stripe")
-  await page.getByLabel("Adresse de livraison").fill("10 rue de la Paix")
-  await page.getByLabel("Code postal").fill("75002")
-  await page.getByLabel("Ville").fill("Paris")
+  await page.getByLabel("Adresse de livraison").fill("1 cours Mirabeau")
+  await page.getByLabel("Code postal").fill("13100")
+  await page.getByLabel("Ville").fill("Aix-en-Provence")
   await page.getByLabel("Téléphone").fill("06 12 34 56 78")
   await page.getByRole("button", { name: /continuer vers la livraison/i }).click()
   await page.getByRole("button", { name: /continuer vers le paiement/i }).click()
@@ -75,10 +75,9 @@ test("panier modifié dans un autre onglet pendant le paiement → aucun débit,
   await toPayment(page, `stripe.onglets.${Date.now()}@example.com`)
   const pay = page.getByRole("button", { name: /commander avec obligation de paiement/i })
   const before = (await pay.textContent())!.trim()
-  // Autre onglet, même panier : ajout d'une 2e paire
+  // Autre onglet, même panier : un 2e lot de lingettes
   const other = await page.context().newPage()
-  await other.goto("/baskets-rehaussantes/basses/baskets-rehaussantes-aspect-daim-homme")
-  await other.locator('button[aria-label^="Taille "]:not([disabled]):not([aria-label*="plus que"])').first().click()
+  await other.goto(WIPES)
   await other.getByRole("button", { name: /ajouter au panier/i }).click()
   await expect(other).toHaveURL(/\/panier$/)
   await other.close()
@@ -95,5 +94,5 @@ test("panier modifié dans un autre onglet pendant le paiement → aucun débit,
   await frame.locator('input[name="cvc"]').fill("123")
   await pay.click()
   await expect(page).toHaveURL(/confirmation/, { timeout: 30_000 })
-  await expect(page.locator("main")).toContainText("Baskets réhaussantes aspect daim")
+  await expect(page.locator("main")).toContainText(/Lot de 2 lingettes lavables en coton \(Blanc naturel\) × 2/)
 })

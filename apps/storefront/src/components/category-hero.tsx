@@ -1,24 +1,21 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { SneakerArt, tint } from "./sneaker-art"
+import { tint } from "@/lib/color"
 import { CraftArt } from "./craft-art"
-import { BRAND } from "@/lib/brand"
 import { eur, type Card } from "@/lib/catalog"
 
 export type Chip = { label: string; href: string; count: number; active?: boolean }
 
 // Bandeau d'en-tête des pages de listing : pleine largeur, teinte douce, photo d'un produit du rayon (illustration à défaut),
 // chiffres issus du catalogue.
-// Les chiffres (modèles, tailles, prix) viennent des données : aucun texte éditorial inventé.
+// Les chiffres (articles, prix) viennent des données : aucun texte éditorial inventé.
 export function CategoryHero({ crumbs, title, intro, cards, chips, color }: {
   crumbs: ReactNode; title: string; intro?: string; cards: Card[]; chips: Chip[]; color: string
 }) {
   const prices = cards.map((c) => c.price).filter((p) => p > 0)
-  const sizes = cards.flatMap((c) => c.sizesInStock).map(Number).filter(Number.isFinite)
   const facts = [
-    `${cards.length} modèle${cards.length > 1 ? "s" : ""}`,
-    sizes.length ? `Du ${Math.min(...sizes)} au ${Math.max(...sizes)}` : null,
+    `${cards.length} article${cards.length > 1 ? "s" : ""}`,
     prices.length ? `Dès ${eur(Math.min(...prices))}` : null,
   ].filter(Boolean) as string[]
   return (
@@ -48,9 +45,7 @@ export function CategoryHero({ crumbs, title, intro, cards, chips, color }: {
             <div className="relative ml-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-[24px] shadow-[0_24px_40px_rgba(17,17,17,0.18)]">
               <Image src={cards.find((c) => c.image)!.image!} alt="" fill sizes="360px" className="object-cover" />
             </div>
-          ) : BRAND.id === "silaz"
-            ? <CraftArt kind="duo" color={cards[0]?.colors[1] ?? cards[0]?.colors[0]} name="Prénom" motif="etoile" font="douce" className="ml-auto w-full max-w-[400px]" />
-            : <SneakerArt color={color === "#d9cdb8" ? "#f4f3ee" : "#ffffff"} className="w-full max-w-[420px] -rotate-6 drop-shadow-[0_24px_30px_rgba(17,17,17,0.25)]" />}
+          ) : <div className="arch ml-auto w-full max-w-[380px] bg-paper/70 px-5 pb-3 pt-12"><CraftArt kind="duo" color={cards[0]?.colors[1] ?? cards[0]?.colors[0]} name="Prénom" motif="etoile" font="douce" className="w-full" /></div>}
         </div>
       </div>
     </section>
