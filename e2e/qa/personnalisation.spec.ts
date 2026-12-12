@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs"
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import { BACKEND, admin, adminToken, caption, click, mailText, newShopper, type } from "./outils"
 
-// Cahier « Personnalisation » (docs/qa/CAHIER-DE-TESTS.md, section 8) : boutique Douceur d'Atelier, lancée par
-// `npm run dev:douceur` (port 8001). Un seul client du début à la fin, curseur visible. Crée de vraies commandes
+// Cahier « Personnalisation » (docs/qa/CAHIER-DE-TESTS.md, section 8) : boutique NELOMA, lancée par `npm run dev`
+// (dossier apps/storefront, port 8000). Un seul client du début à la fin, curseur visible. Crée de vraies commandes
 // dans la base LOCALE. Les cas « admin » demandent ADMIN_EMAIL et ADMIN_PASSWORD.
-const SHOP = process.env.DOUCEUR_URL ?? "http://localhost:8001"
+const SHOP = process.env.STORE_URL ?? "http://localhost:8000"
 const DUO = "/cadeaux-naissance/coffrets-naissance/coffret-duo-creche-bain-personnalise"
 const WIPES = "/cadeaux-naissance/accessoires-personnalises/lot-2-lingettes-lavables-coton"
 

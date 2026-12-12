@@ -4,6 +4,8 @@ import { BACKEND, admin, adminToken, caption, click, euros, newShopper, type, wa
 // Exécution du cahier de tests docs/qa/CAHIER-DE-TESTS.md : un test par identifiant, dans l'ordre d'un vrai client,
 // sur un seul navigateur (même panier du début à la fin). Curseur visible, frappe au clavier : à regarder en direct
 // (`npm run qa`) ou en vidéo dans le rapport (`npm run qa:report`). Crée de vraies commandes dans la base LOCALE.
+// Ancienne boutique de baskets, en sommeil : npm run dev:sneakr (dossier apps/storefront, port 8001)
+const BASKETS = process.env.BASKETS_URL ?? "http://localhost:8001"
 const GENRE = "/baskets-rehaussantes"
 const CUIR = `${GENRE}/basses/baskets-rehaussantes-cuir-homme`
 const DAIM = `${GENRE}/basses/baskets-rehaussantes-aspect-daim-homme`
@@ -17,7 +19,7 @@ const email = `qa.${Date.now()}@example.com`
 let orderNo = ""
 
 test.beforeAll(async ({ browser }, info) => {
-  ({ ctx, page } = await newShopper(browser, { viewport: { width: 1440, height: 900 } }, info.project.outputDir + "/videos"))
+  ({ ctx, page } = await newShopper(browser, { viewport: { width: 1440, height: 900 } }, info.project.outputDir + "/videos", BASKETS))
   page.on("pageerror", (e) => jsErrors.push(`${page.url()} : ${e.message}`))
 })
 test.beforeEach(async ({}, info) => { await caption(page, info.title) })
@@ -330,7 +332,7 @@ test("ADM-01 Modification dans l'admin visible en moins de 10 s (admin)", async 
 })
 
 test("MOB-01 Parcours iPhone : menu, fiche, réhausse, panier", async ({ browser }, info) => {
-  const m = await newShopper(browser, { ...devices["iPhone 13"] }, info.outputDir + "/video-mobile")
+  const m = await newShopper(browser, { ...devices["iPhone 13"] }, info.outputDir + "/video-mobile", BASKETS)
   const p = m.page
   try {
     await p.goto("/")

@@ -1,6 +1,9 @@
-# Cahier de tests – boutique « baskets réhaussantes »
+# Cahier de tests – NELOMA et ancienne boutique de baskets (en sommeil)
 
-Version 1.0 – 04/11/2026. Périmètre : boutique `http://localhost:8000` (Next.js) et backend Medusa `http://localhost:9000`.
+Version 1.2 – 12/12/2026. Périmètre : backend Medusa `http://localhost:9000` et deux boutiques sur le même code :
+
+- **NELOMA** (boutique principale) : `npm run dev` dans `apps/storefront`, port 8000. Cas PERS (section 8).
+- **Baskets réhaussantes**, en sommeil depuis le 12/12/2026 : `npm run dev:sneakr`, port 8001. Cas des sections 1 à 7, gardés pour un éventuel retour et parce qu'ils couvrent le panier, la commande et la rétractation communs.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé dans `e2e/qa/cahier.spec.ts`. Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -8,8 +11,10 @@ Chaque cas porte un identifiant. Le même identifiant est le nom du test automat
 
 | Commande (dossier `e2e/`) | Effet |
 |---|---|
-| `npm run qa` | Tout le cahier, navigateur visible, curseur ralenti, vidéo de chaque test |
-| `npm run qa -- -g "PDP-02"` | Un seul cas |
+| `npm run qa` | Cas NELOMA (section 8), navigateur visible, curseur ralenti, vidéo de chaque test |
+| `npm run qa:baskets` | Cas de la boutique de baskets en sommeil (sections 1 à 7) |
+| `npm run e2e` | Suite historique de la boutique de baskets (Stripe, rétractation partielle…) |
+| `npm run qa -- -g "PERS-04"` | Un seul cas |
 | `npm run qa:report` | Rapport HTML : statut, captures et vidéo par cas |
 | Extension VS Code « Playwright Test » | Bouton ▶ à côté de chaque cas, case « Show browser » |
 
@@ -95,9 +100,9 @@ Les tests créent de vraies commandes dans la base **locale**. Ne jamais les poi
 | ADM-01 | Modification dans l'admin (admin) | Changer le sous-titre d'un modèle dans l'admin | Visible sur la fiche en moins de 10 s, puis remis à l'identique | P2 |
 | ERR-01 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur JavaScript dans la page | P1 |
 
-## 8. Personnalisation – boutique Douceur d'Atelier
+## 8. Personnalisation – boutique NELOMA
 
-Boutique lancée par `npm run dev:douceur` (dossier `apps/storefront`, port 8001), même backend. Suite : `e2e/qa/personnalisation.spec.ts`.
+Boutique principale, lancée par `npm run dev` (dossier `apps/storefront`, port 8000). Suite : `e2e/qa/personnalisation.spec.ts`.
 
 | ID | Cas | Étapes | Résultat attendu | Prio |
 |---|---|---|---|---|
@@ -112,7 +117,9 @@ Boutique lancée par `npm run dev:douceur` (dossier `apps/storefront`, port 8001
 | PERS-09 | Admin (admin) | Fiche commande dans l'admin, « Fiche atelier », page Commandes fournisseur, « Export CSV » | Encart « Personnalisation » avec les prénoms ; fiche imprimable (prénom en grand, article standard en simple ligne) ; CSV en UTF-8 avec BOM contenant les prénoms | P1 |
 | PERS-10 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur | P1 |
 
-Lancer : `npm run qa -- qa/personnalisation.spec.ts` (dossier `e2e/`), avec `ADMIN_EMAIL` et `ADMIN_PASSWORD` pour PERS-09.
+Lancer : `npm run qa` (dossier `e2e/`), avec `ADMIN_EMAIL` et `ADMIN_PASSWORD` pour PERS-09.
+
+Contrôle complémentaire du 12/12/2026 : 15 pages NELOMA parcourues, aucun mot lié aux baskets (texte visible, titres, méta, libellés) ; les adresses de la boutique de baskets répondent 404 sur NELOMA.
 
 ## Hors périmètre automatisé (à faire à la main)
 
@@ -129,3 +136,4 @@ Lancer : `npm run qa -- qa/personnalisation.spec.ts` (dossier `e2e/`), avec `ADM
 | 04/11/2026 | 1.0 | **33/33 réussis** (2 min 36) | Chrome visible ; 4 anomalies trouvées et corrigées pendant la recette : ancien panier avec article retiré de la vente, photo qui ne suivait pas la couleur, compteur du panier non mis à jour, cache catalogue de 5 min après une modification admin |
 | 04/11/2026 | 1.0 | **33/33 réussis** (1 min 24) | Chrome visible, cas admin inclus ; suite e2e historique : 8 réussis, 6 sautés (doublons iPhone prévus) ; aucune anomalie, produits remis à l'identique |
 | 11/12/2026 | 1.1 | **43/43 réussis** (cahier 33 + personnalisation 10) | Next.js 16.4.6 (correctif de sécurité) ; e2e historique 8 réussis, 6 sautés (doublons iPhone prévus) ; corrigé pendant la recette : fiche atelier, l'article standard n'est plus présenté comme « Sans prénom » |
+| 12/12/2026 | 1.2 | **NELOMA 10/10, baskets en sommeil 33/33** | Bascule sur NELOMA (port 8000), baskets sur le port 8001 ; e2e historique 8 réussis, 6 sautés ; e-mails NELOMA vérifiés (mot-symbole, aucune trace des baskets) |

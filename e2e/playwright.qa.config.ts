@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: "qa-results",
   reporter: [["list"], ["html", { outputFolder: "qa-report", open: "never" }]],
   use: {
-    baseURL: process.env.STORE_URL ?? "http://localhost:8000",
+    baseURL: process.env.STORE_URL ?? "http://localhost:8000", // NELOMA (boutique principale)
     headless: process.env.QA_HEADLESS === "1",
     launchOptions: { slowMo: Number(process.env.QA_SLOWMO ?? 150) },
     actionTimeout: 60_000,

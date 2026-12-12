@@ -10,21 +10,25 @@ const esc = (s: unknown) =>
 export const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n)
 const paris = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Paris" }).format(d)
 
-// Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name et
-// metadata.legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE.
-export type Shop = { name: string; legal: string }
+// Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name, brand_color et
+// legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis NELOMA.
+export type Shop = { name: string; legal: string; color: string }
+const str = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
 // Identité légale de l'éditeur : à compléter une fois le statut et l'immatriculation connus.
 const DEFAULT_SHOP: Shop = {
-  name: process.env.SHOP_NAME ?? "SNEAKR",
-  legal: process.env.SHOP_LEGAL_LINE ?? "[Raison sociale, SIRET et adresse à compléter avant le lancement]",
+  name: str(process.env.SHOP_NAME, "NELOMA"),
+  legal: str(process.env.SHOP_LEGAL_LINE, "[Raison sociale, SIRET et adresse à compléter avant le lancement]"),
+  color: "#9a4a2c",
 }
 export function shopOf(channel?: { metadata?: Record<string, unknown> | null } | null): Shop {
   const m = channel?.metadata ?? {}
-  const s = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
-  return { name: s(m.brand_name, DEFAULT_SHOP.name), legal: s(m.legal_line, DEFAULT_SHOP.legal) }
+  return { name: str(m.brand_name, DEFAULT_SHOP.name), legal: str(m.legal_line, DEFAULT_SHOP.legal), color: /^#[0-9a-f]{6}$/i.test(String(m.brand_color ?? "")) ? String(m.brand_color) : DEFAULT_SHOP.color }
 }
 
+// Mot-symbole de la marque en tête d'e-mail : du texte, pas d'image (bloquées par défaut par la plupart des
+// messageries, et le SVG n'y est pas pris en charge).
 const wrap = (title: string, body: string, shop: Shop = DEFAULT_SHOP) => `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#111;max-width:560px;margin:auto;padding:16px">
+<p style="margin:0 0 20px;padding-bottom:12px;border-bottom:1px solid #e6dccb;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:0.22em;color:${shop.color}">${esc(shop.name)}</p>
 <h1 style="font-size:20px">${esc(title)}</h1>${body}
 <hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#555">${esc(shop.name)} · ${esc(shop.legal)}</p></body></html>`
 

@@ -69,7 +69,7 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
   return (
     <div className="mt-6 grid gap-10 md:grid-cols-[1fr_360px] lg:grid-cols-[1fr_440px]">
       <figure className="md:sticky md:top-24 md:self-start">
-        <div className="overflow-hidden rounded-[28px]" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 28%, #f4f6f3)` }}>
+        <div className="overflow-hidden rounded-[28px]" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 28%, var(--color-paper))` }}>
           <CraftArt kind={kind} color={color} name={wantsName ? preview || "Prénom" : ""} motif={motif} font={font}
             className="mx-auto w-full max-w-[560px]" label={wantsName ? `Aperçu : ${preview || "prénom"} brodé${motif && motif !== "prenom-seul" ? `, motif ${MOTIFS[motif]}` : ""}, coloris ${color}` : title} />
         </div>

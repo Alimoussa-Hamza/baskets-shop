@@ -20,7 +20,7 @@ const config: NextConfig = {
   },
   // Anciens rayons (avant la niche « baskets réhaussantes », 04/11/2026) : favoris et liens externes ne tombent pas en 404
   async redirects() {
-    if (process.env.NEXT_PUBLIC_BRAND === "douceur") return []
+    if (process.env.NEXT_PUBLIC_BRAND !== "sneakr") return [] // anciennes adresses de la boutique de baskets seulement
     return [
       { source: "/baskets-femme/:path*", destination: "/baskets-rehaussantes", permanent: true },
       { source: "/baskets-homme/:path*", destination: "/baskets-rehaussantes", permanent: true },

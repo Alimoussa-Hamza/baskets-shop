@@ -2,7 +2,7 @@ node_modules/
 .env
 .env.*
 !.env.example
-!.env.douceur.example
+!.env.sneakr.example
 .medusa/
 .next/
 dist/
@@ -16,5 +16,5 @@ test-results/
 qa-report/
 qa-results/
 
-# Build du 2e site (Douceur d'Atelier, port 8001)
-.next-douceur/
+# Build de l'ancienne boutique de baskets en sommeil (port 8001)
+.next-sneakr/

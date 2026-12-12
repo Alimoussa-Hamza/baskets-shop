@@ -13,16 +13,20 @@ import {
 import { SUPPLIER_MODULE } from "../modules/supplier"
 import type SupplierModuleService from "../modules/supplier/service"
 
-// Deuxième marque « Douceur d'Atelier » (NOM PROVISOIRE, à vérifier à l'INPI / EUIPO) sur le même backend :
-// son propre canal de vente et sa clé publique, les baskets restent sur « Boutique en ligne ».
+// Marque NELOMA (boutique principale depuis le 12/12/2026 ; dépôt INPI / EUIPO à faire) sur le même backend :
+// son propre canal de vente et sa clé publique ; les baskets, en sommeil, restent sur « Boutique en ligne ».
+// Reprend sans les recréer le canal, la clé et le dépôt créés sous le nom provisoire « Douceur d'Atelier ».
 // Produits faits sur commande par un atelier (bon de commande par e-mail) : pas de stock géré.
 // Prix validés le 11/12/2026 (coffret 59,90 €, livraison offerte dès 70 €) ; DÉLAIS ET COMPOSITION PROVISOIRES,
 // à remplacer par ceux de l'atelier retenu. Idempotent (relancer remet les prix à jour). Usage :
-//   npx medusa exec ./src/scripts/seed-douceur-atelier.ts
+//   npx medusa exec ./src/scripts/seed-neloma.ts
 // Prérequis : seed-demo (région France). Refuse de tourner en production.
 
-const CHANNEL = "Douceur d'Atelier"
-const LOCATION = "Atelier Douceur d'Atelier (France)"
+const CHANNEL = "NELOMA"
+const LOCATION = "Atelier NELOMA (France)"
+const KEY_TITLE = "neloma-local"
+// Noms provisoires (avant le 12/12/2026), renommés au passage : la clé publique garde sa valeur
+const LEGACY = { channel: "Douceur d'Atelier", location: "Atelier Douceur d'Atelier (France)", key: "douceur-atelier-local" }
 const FREE_SHIPPING_FROM = 70 // € TTC : coffret (59,90) + pochon (14,90) = livraison offerte
 const SHIPPING_PRICE = 5.9
 const COLORS = ["Beige Sable", "Vert Sauge", "Vieux Rose", "Bleu Orage"]
@@ -63,7 +67,7 @@ const WIPES = {
 type Seeded = { handle: string; title: string; sku: string; price: number; subtitle: string; description: string; personalization?: Record<string, unknown> }
 const ALL: Seeded[] = [...PRODUCTS, CARD, WIPES]
 
-export default async function seedDouceurAtelier({ container }: ExecArgs) {
+export default async function seedNeloma({ container }: ExecArgs) {
   if (process.env.NODE_ENV === "production") throw new Error("Interdit en production")
   const log = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -73,18 +77,25 @@ export default async function seedDouceurAtelier({ container }: ExecArgs) {
   // --- Canal de vente : la marque des e-mails se lit dans ses métadonnées (lib/emails.ts, shopOf)
   const meta = {
     brand_name: CHANNEL,
+    brand_color: "#9a4a2c", // terre cuite foncée (mot-symbole des e-mails)
     legal_line: "[Raison sociale, SIRET et adresse à compléter avant le lancement]",
-    contact_email: "contact@douceurdatelier.fr", // provisoire
+    contact_email: "", // à compléter (adresse au domaine de la marque)
   }
   // Les métadonnées ne se posent qu'en mise à jour (CreateSalesChannelDTO n'en a pas)
-  const [found] = await salesChannels.listSalesChannels({ name: CHANNEL })
-  const created = found ?? await salesChannels.createSalesChannels({ name: CHANNEL, description: "Cadeaux de naissance personnalisés (marque provisoire)" })
-  const channel = await salesChannels.updateSalesChannels(created.id, { metadata: meta })
+  const [found] = await salesChannels.listSalesChannels({ name: [CHANNEL, LEGACY.channel] })
+  const created = found ?? await salesChannels.createSalesChannels({ name: CHANNEL })
+  const channel = await salesChannels.updateSalesChannels(created.id, { name: CHANNEL, description: "Cadeaux de naissance brodés au prénom", metadata: meta })
+  // Baskets en sommeil : leurs e-mails gardent leur propre nom (le nom par défaut du backend est désormais NELOMA)
+  const [baskets] = await salesChannels.listSalesChannels({ name: "Boutique en ligne" })
+  if (baskets) await salesChannels.updateSalesChannels(baskets.id, { metadata: { ...(baskets.metadata ?? {}), brand_name: "SNEAKR", brand_color: "#1f4fff" } })
 
   // --- Livraison : dépôt « atelier » propre à la marque, avec ses tarifs (offerte dès 70 €). Le canal est
   // détaché du dépôt des baskets (offerte dès 150 €) pour que chaque boutique ne voie que ses tarifs.
   const { data: regions } = await query.graph({ entity: "region", fields: ["id"], filters: { name: "France" } })
   if (!regions[0]) throw new Error("Région France introuvable : lancer d'abord seed-demo")
+  const stockLocations = container.resolve(Modules.STOCK_LOCATION)
+  const [legacyLoc] = await stockLocations.listStockLocations({ name: LEGACY.location })
+  if (legacyLoc) await stockLocations.updateStockLocations(legacyLoc.id, { name: LOCATION })
   const { data: allLocs } = await query.graph({ entity: "stock_location", fields: ["id", "name", "sales_channels.id"] })
   for (const l of allLocs.filter((l) => l.name !== LOCATION && (l.sales_channels ?? []).some((c) => c?.id === channel.id))) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: l.id, remove: [channel.id] } })
@@ -120,9 +131,10 @@ export default async function seedDouceurAtelier({ container }: ExecArgs) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: locId, add: [channel.id] } })
   }
 
-  // --- Clé publique du site Douceur d'Atelier (NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY du 2e site)
-  const { data: keys } = await query.graph({ entity: "api_key", fields: ["id", "token", "title"], filters: { title: "douceur-atelier-local" } })
-  const key = keys[0] ?? (await createApiKeysWorkflow(container).run({ input: { api_keys: [{ title: "douceur-atelier-local", type: "publishable", created_by: "" }] } })).result[0]
+  // --- Clé publique du site NELOMA (NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY de apps/storefront/.env)
+  const { data: keys } = await query.graph({ entity: "api_key", fields: ["id", "token", "title"], filters: { title: [KEY_TITLE, LEGACY.key] } })
+  const key = keys[0] ?? (await createApiKeysWorkflow(container).run({ input: { api_keys: [{ title: KEY_TITLE, type: "publishable", created_by: "" }] } })).result[0]
+  if (key.title !== KEY_TITLE) await container.resolve(Modules.API_KEY).updateApiKeys(key.id, { title: KEY_TITLE })
   await linkSalesChannelsToApiKeyWorkflow(container).run({ input: { id: key.id, add: [channel.id] } }).catch(() => undefined)
 
   // --- Catégories

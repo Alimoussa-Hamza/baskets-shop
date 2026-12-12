@@ -1,12 +1,13 @@
 // Marque servie par ce site : un même code pour plusieurs boutiques sur le même backend Medusa.
-// NEXT_PUBLIC_BRAND choisit la marque ; la clé publique (NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) choisit le canal de
-// vente, donc les produits. Les deux doivent aller ensemble (voir .env.douceur.example).
+// NELOMA par défaut. NEXT_PUBLIC_BRAND=sneakr réveille l'ancienne boutique de baskets, en sommeil (voir
+// .env.sneakr.example). La clé publique (NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) choisit le canal de vente, donc les
+// produits : marque et clé doivent aller ensemble.
 // Identité légale (GPSR, REP, contact) : variables d'environnement, à compléter avant le lancement.
 
 export type Rayon = { label: string; gender?: "female" | "male" }
 
 export type Brand = {
-  id: "sneakr" | "douceur"
+  id: "sneakr" | "neloma"
   name: string
   tagline: string
   description: string
@@ -27,6 +28,7 @@ export type Brand = {
 const env = (k: string | undefined, d: string) => (k && k.trim() ? k.trim() : d)
 const TODO = "[à compléter avant le lancement]"
 
+// En sommeil depuis le 12/12/2026 (NELOMA est la boutique principale) : gardée pour ses tests et un éventuel retour.
 const SNEAKR: Brand = {
   id: "sneakr",
   name: "SNEAKR", // placeholder des maquettes : nom de marque à valider (INPI / EUIPO) avant tout achat de domaine
@@ -42,19 +44,19 @@ const SNEAKR: Brand = {
   legal: { contactEmail: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL, TODO), gpsrResponsible: env(process.env.NEXT_PUBLIC_GPSR_RESPONSIBLE, TODO), repIds: [], personalizedNotice: false },
 }
 
-const DOUCEUR: Brand = {
-  id: "douceur",
-  name: "Douceur d'Atelier", // NOM PROVISOIRE : à vérifier à l'INPI / EUIPO avant tout achat de domaine
-  tagline: "Capes de bain et pochons brodés au prénom",
-  description: "Le coffret cape de bain et pochon de crèche, brodés au prénom de l'enfant et fabriqués à la commande. Livraison en France, offerte dès 70 €.",
+const NELOMA: Brand = {
+  id: "neloma",
+  name: "NELOMA", // nom retenu le 12/12/2026 ; dépôt INPI / EUIPO à faire avant tout achat de domaine
+  tagline: "Cadeaux de naissance brodés au prénom",
+  description: "NELOMA : la cape de bain et le pochon de crèche brodés au prénom de l'enfant, fabriqués à la commande. Livraison en France, offerte dès 70 €.",
   freeShippingFrom: 70,
   hasSizes: false,
   rayons: { "cadeaux-naissance": { label: "Cadeaux de naissance" } },
   categoryLabel: { "coffrets-naissance": "Coffrets", "accessoires-personnalises": "Accessoires" },
   marquee: ["Brodé au prénom", "Fabriqué à la commande", "Livraison offerte dès 70 €", "Sans cordon coulissant", "Paiement sécurisé"],
-  og: { background: "#24384c", text: "#f4f6f3", accent: "#e3d5bf", line: "Brodé au prénom · Fabriqué à la commande · Livraison en France" },
+  og: { background: "#f6f1e7", text: "#3b2a22", accent: "#9a4a2c", line: "Brodé au prénom · Fabriqué à la commande · Livraison en France" },
   legal: {
-    contactEmail: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL, "contact@douceurdatelier.fr (provisoire)"),
+    contactEmail: env(process.env.NEXT_PUBLIC_CONTACT_EMAIL, TODO),
     gpsrResponsible: env(process.env.NEXT_PUBLIC_GPSR_RESPONSIBLE, TODO),
     repIds: [
       { label: "Emballages", value: env(process.env.NEXT_PUBLIC_REP_EMBALLAGES, TODO) },
@@ -64,4 +66,4 @@ const DOUCEUR: Brand = {
   },
 }
 
-export const BRAND: Brand = process.env.NEXT_PUBLIC_BRAND === "douceur" ? DOUCEUR : SNEAKR
+export const BRAND: Brand = process.env.NEXT_PUBLIC_BRAND === "sneakr" ? SNEAKR : NELOMA

@@ -34,8 +34,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    ".next-douceur/types/**/*.ts",
-    ".next-douceur/dev/types/**/*.ts"
+    ".next-sneakr/types/**/*.ts",
+    ".next-sneakr/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

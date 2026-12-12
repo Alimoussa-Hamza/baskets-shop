@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache"
 import { medusa, MedusaError, getRegionId } from "./medusa"
 import { CART_COOKIE, CART_FIELDS, ORDER_COOKIE, type Cart } from "./cart-data"
 import { STRIPE_PROVIDER, TEST_PAYMENT } from "./site"
+import { BRAND } from "./brand"
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string }
 
@@ -35,7 +36,7 @@ function friendly(e: unknown): string {
   // 400 : refus motivé du backend (personnalisation invalide…), déjà rédigé pour le client
   if (e instanceof MedusaError && e.status === 400 && e.message) return e.message
   if (e instanceof MedusaError) {
-    if (/inventory|stock|available|quantity/i.test(e.message)) return "Cette taille n'est plus disponible en quantité suffisante."
+    if (/inventory|stock|available|quantity/i.test(e.message)) return BRAND.hasSizes ? "Cette taille n'est plus disponible en quantité suffisante." : "Cet article n'est plus disponible en quantité suffisante."
     return "Une erreur est survenue. Réessayez dans un instant."
   }
   return "Service momentanément indisponible. Réessayez dans un instant."

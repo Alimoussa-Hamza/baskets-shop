@@ -18,7 +18,7 @@ export function NameHero({ productHref, price }: { productHref: string; price: s
   const valid = typed && !nameError(typed)
   const href = valid ? `${productHref}?prenom=${encodeURIComponent(typed)}` : productHref
   return (
-    <section className="-mt-8 mx-[calc(50%-50vw)] overflow-hidden" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 30%, #f4f6f3)` }}>
+    <section className="-mt-8 mx-[calc(50%-50vw)] overflow-hidden" style={{ background: `color-mix(in srgb, ${fabricOf(color).fabric} 30%, var(--color-paper))` }}>
       <div className="mx-auto grid max-w-[1200px] items-center gap-8 px-4 py-12 md:grid-cols-[1fr_1.05fr] md:py-16">
         <div>
           <h1 className="text-[2.6rem] leading-[1.1] md:text-[3.6rem]">Son prénom, brodé sur sa cape de bain.</h1>

@@ -6,6 +6,7 @@ import { listProducts, medusa } from "@/lib/medusa"
 import { CartLink } from "./cart-link"
 import { MobileMenu, type MenuSection } from "./mobile-menu"
 import { BRAND } from "@/lib/brand"
+import { Logo } from "./logo"
 
 const navLink = "relative py-3 after:absolute after:inset-x-0 after:bottom-2 after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform hover:after:scale-x-100"
 
@@ -63,7 +64,7 @@ export async function Header() {
             </nav>
           </div>
           <Link href="/" className="font-display text-2xl font-bold tracking-tight" aria-label={`${SITE_NAME}, accueil`}>
-            {SITE_NAME}{BRAND.id === "sneakr" && <span className="text-accent">.</span>}
+            {BRAND.id === "sneakr" ? <>{SITE_NAME}<span className="text-accent">.</span></> : <Logo name={SITE_NAME} />}
           </Link>
           <div className="flex items-center justify-end"><CartLink /></div>
         </div>

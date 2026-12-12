@@ -1,22 +1,23 @@
 ---
 name: recette-qa
-description: Run or extend the QA test plan of baskets-shop (docs/qa/CAHIER-DE-TESTS.md + e2e/qa/cahier.spec.ts) with a visible cursor, then report results case by case. Use when the user asks to test the site, says something "doesn't work", or after any change to catalogue, cart or checkout.
+description: Run or extend the QA test plan of the shop (docs/qa/CAHIER-DE-TESTS.md, e2e/qa/personnalisation.spec.ts for NELOMA, e2e/qa/cahier.spec.ts for the dormant sneakers shop) with a visible cursor, then report results case by case. Use when the user asks to test the site, says something "doesn't work", or after any change to catalogue, cart or checkout.
 ---
 
 # Recette QA de la boutique
 
 ## Avant de lancer
 
-1. Vérifier la stack : base de données (docker compose), backend sur `localhost:9000/health`, boutique sur `localhost:8000`, Mailpit sur `localhost:8025`.
+1. Vérifier la stack : base de données (docker compose), backend sur `localhost:9000/health`, Mailpit sur `localhost:8025`, boutique NELOMA sur `localhost:8000` (`npm run dev`) et, pour les suites baskets, l'ancienne boutique en sommeil sur `localhost:8001` (`npm run dev:sneakr`).
 2. **Préchauffer toutes les pages** avec curl, une par une. Le serveur Next de développement compile chaque page à la première visite : jusqu'à plus d'une minute sur cette machine très chargée. Sans préchauffage, les tests échouent par délai dépassé, pas par vrai bug.
 3. Ne jamais lancer deux suites Playwright en même temps : même base, même panier, même Mailpit.
 
 ## Lancer (dossier `e2e/`)
 
-- Cahier complet, navigateur visible : `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run qa`. Les cas « admin » sont sautés sans ces variables.
-- Un cas : `npm run qa -- -g "CHK-05"`.
+- NELOMA, navigateur visible : `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run qa`. Les cas « admin » sont sautés sans ces variables.
+- Baskets en sommeil : `npm run qa:baskets` (cahier) et `npm run e2e` (suite historique, ordinateur et iPhone).
+- Un cas : `npm run qa -- -g "PERS-04"`.
 - Rapport avec vidéo et captures : `npm run qa:report`.
-- Suite historique, ordinateur et iPhone : `npx playwright test`.
+- Les limites anti-abus du backend (10 rétractations, 30 ajouts personnalisés par minute et par IP) peuvent faire échouer des suites lancées coup sur coup : attendre une minute.
 
 ## Recette à la main par Claude (serveur MCP Playwright)
 
