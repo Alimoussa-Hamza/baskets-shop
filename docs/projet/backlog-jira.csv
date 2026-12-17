@@ -1,0 +1,23 @@
+Issue ID,Issue Type,Summary,Epic Link,Priority,Story Points,Labels,Description,Parent ID
+SLZ-E1,Epic,Après-vente,,High,,apres-vente,"Suivi de commande, contact, facture.",
+SLZ-E2,Epic,Conversion,,Medium,,conversion,"Prix barré, avis clients, relance panier.",
+SLZ-E3,Epic,Mesure,,High,,mesure,Mesure d'audience avec consentement.,
+SLZ-E4,Epic,Paiement et mise en ligne,,High,,mise-en-ligne,"Domaine, hébergement, e-mails, Stripe réel, photos, légal.",
+SLZ-1,Story,Suivi de commande sans compte,SLZ-E1,Highest,5,dev,"Page /suivi : n° de commande + e-mail, frise Reçue / En broderie / Expédiée / Livrée, n° de suivi, liens dans e-mails. Voir BACKLOG.md SLZ-1.",
+SLZ-1.1,Sub-task,Calcul du statut client + tests unitaires,,Highest,,backend,lib/order-tracking.ts,SLZ-1
+SLZ-1.2,Sub-task,Route POST /store/order-status,,Highest,,backend,"404 identique, limite 10/min",SLZ-1
+SLZ-1.3,Sub-task,Page /suivi,,Highest,,storefront,"Formulaire, frise, articles, personnalisation",SLZ-1
+SLZ-1.4,Sub-task,Liens Suivre ma commande,,Highest,,"storefront,emails","Pied de page, menu mobile, confirmation, e-mails",SLZ-1
+SLZ-1.5,Sub-task,Tests SUIVI-01 à 04 et documentation,,Highest,,qa,,SLZ-1
+SLZ-2,Story,Page et formulaire Contact,SLZ-E1,Highest,3,dev,"Page /contact, POST /store/contact, accusé de réception, champ piège.",
+SLZ-3,Story,Prix barré sur la fiche produit,SLZ-E2,Highest,2,dev,"Prix de référence 30 jours, pourcentage, mention légale.",
+SLZ-4,Story,Mesure d'audience Matomo avec consentement,SLZ-E3,Highest,3,dev,"Chargé seulement après accord, événements de conversion.",
+SLZ-5,Story,Facture PDF,SLZ-E1,Highest,5,dev,"Numérotation chronologique, mentions obligatoires, téléchargement depuis /suivi.",
+SLZ-6,Story,Avis clients vérifiés,SLZ-E2,High,8,dev,"Invitation après expédition, modération admin, affichage fiche.",
+SLZ-7,Story,Relance du panier abandonné,SLZ-E2,High,5,dev,"Un rappel à 3 h, lien de reprise, désinscription.",
+SLZ-8,Story,Apple Pay et Google Pay,SLZ-E4,High,1,"dev,bloque",Bloqué : domaine.,
+SLZ-9,Story,"Hébergement, domaine, https",SLZ-E4,Highest,5,"dev,toi,bloque","Bloqué : choix hébergeur, achat domaine.",
+SLZ-10,Story,Prestataire d'envoi d'e-mails,SLZ-E4,Highest,2,"dev,toi,bloque",Bloqué : domaine.,
+SLZ-11,Task,Compte Stripe SILAZ en mode réel,SLZ-E4,Highest,1,"toi,bloque",Bloqué : statut juridique.,
+SLZ-12,Task,Photos réelles des produits,SLZ-E4,Highest,2,"toi,bloque",Bloqué : échantillons.,
+SLZ-13,Task,Informations légales définitives,SLZ-E4,Highest,1,"toi,bloque","Bloqué : SIRET, GPSR, REP, médiateur.",
