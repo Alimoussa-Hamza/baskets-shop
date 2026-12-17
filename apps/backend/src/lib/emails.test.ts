@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { orderConfirmation, shipmentNotice, shopOf, trackUrl } from "./emails.ts"
+import { contactAck, contactToShop, orderConfirmation, shipmentNotice, shopOf, trackUrl } from "./emails.ts"
 
 test("adresse du site : métadonnée site_url du canal, sans barre finale ; rejet de toute autre forme", () => {
   assert.equal(shopOf({ metadata: { site_url: "https://silaz.fr/" } }).siteUrl, "https://silaz.fr")
@@ -21,4 +21,21 @@ test("expédition : lien de suivi présent ; sans adresse de site, aucun lien", 
   assert.match(m.html, /suivi\?commande=248/)
   const none = shipmentNotice({ orderDisplayId: 248, trackingNumber: "6A1", items: [{ text: "1 × Duo" }], shop: { ...shop, siteUrl: null } })
   assert.doesNotMatch(none.html + none.text, /suivi\?commande/)
+})
+
+const msg = { name: "Léa <b>", email: "lea@example.com", subject: "commande" as const, orderDisplayId: 248, message: "Bonjour,\nle prénom est-il <i>modifiable</i> ?", receivedAt: new Date("2026-12-18T10:00:00Z") }
+
+test("contact, boutique : sujet explicite, n° de commande, contenu échappé", () => {
+  const m = contactToShop(msg)
+  assert.equal(m.subject, "[Contact] Ma commande – commande n° 248 – Léa <b>")
+  assert.match(m.html, /Léa &lt;b&gt;/)
+  assert.match(m.html, /&lt;i&gt;modifiable&lt;\/i&gt;/)
+  assert.doesNotMatch(m.html, /<i>modifiable/)
+  assert.match(m.text, /Commande : n° 248/)
+})
+
+test("contact, accusé : délai annoncé et copie du message", () => {
+  const m = contactAck({ ...msg, replyDelay: "sous 2 jours ouvrés" })
+  assert.match(m.text, /nous vous répondons sous 2 jours ouvrés/)
+  assert.match(m.text, /le prénom est-il/)
 })

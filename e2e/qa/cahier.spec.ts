@@ -1,5 +1,5 @@
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test"
-import { admin, adminToken, caption, click, euros, mailText, newShopper, type, waitForMail } from "./outils"
+import { MAILPIT, admin, adminToken, caption, click, euros, mailText, newShopper, type, waitForMail } from "./outils"
 
 // Cahier de tests de la boutique SILAZ (docs/qa/CAHIER-DE-TESTS.md, sections 1 à 7) : un test par identifiant,
 // dans l'ordre d'un vrai client, sur un seul navigateur (même panier du début à la fin). Le parcours de commande
@@ -256,6 +256,68 @@ test("SUIVI-04 Suivi sur petit écran (360 px) : lisible, sans débordement", as
     await expect(m.page.getByRole("status")).toContainText(`Commande n° ${orderNo}`)
     expect(await m.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
     await info.attach("suivi 360 px", { body: await m.page.screenshot({ fullPage: true }), contentType: "image/png" })
+  } finally { await m.ctx.close() }
+})
+
+// ---------- 5 ter. Contact (SLZ-2)
+const INBOX = process.env.CONTACT_INBOX ?? "boutique@silaz.test"
+const inboxMail = async (text: string) =>
+  ((await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${INBOX} "${text}"`)}`).then((r) => r.json())).messages ?? []) as { Subject: string; ReplyTo: { Address: string }[] }[]
+
+test("CONT-01 Message depuis le pied de page : contrôles, envoi, réponse directe, accusé", async () => {
+  const stamp = `QA-${Date.now()}`
+  await click(page, page.getByRole("contentinfo").getByRole("link", { name: "Nous écrire" }))
+  await expect(page).toHaveURL(/\/contact$/)
+  await click(page, page.getByRole("button", { name: "Envoyer le message" }))
+  await expect(page.getByText("Indiquez votre nom")).toBeVisible()
+  await expect(page.getByText("Indiquez une adresse e-mail valide")).toBeVisible()
+  await expect(page.getByText("Écrivez votre message")).toBeVisible()
+  await expect(page.getByLabel("Votre nom")).toBeFocused()
+  await type(page, page.getByLabel("Votre nom"), "Camille Recette")
+  await type(page, page.getByLabel("Votre e-mail"), email)
+  await click(page, page.getByText("Ma commande", { exact: true }))
+  await type(page, page.getByLabel("Votre message"), `Bonjour, le prénom peut-il encore être corrigé ? ${stamp}`)
+  await click(page, page.getByRole("button", { name: "Envoyer le message" }))
+  await expect(page.getByText("Indiquez le numéro de commande")).toBeVisible()
+  await type(page, page.getByLabel(/Numéro de commande/), orderNo)
+  await click(page, page.getByRole("button", { name: "Envoyer le message" }))
+  await expect(page.getByRole("status")).toContainText("Message envoyé")
+  await expect.poll(async () => (await inboxMail(stamp)).length, { timeout: 15_000 }).toBe(1)
+  const [m] = await inboxMail(stamp)
+  expect(m.Subject).toBe(`[Contact] Ma commande – commande n° ${orderNo} – Camille Recette`)
+  expect(m.ReplyTo.map((r) => r.Address)).toEqual([email])
+  expect(await mailText(email, /Nous avons bien reçu votre message/)).toContain(stamp)
+})
+
+test("CONT-02 Robot (champ piège rempli) : réponse normale, rien n'est transmis", async () => {
+  const stamp = `ROBOT-${Date.now()}`
+  await page.goto("/contact")
+  await page.getByLabel("Votre nom").fill("Robot")
+  await page.getByLabel("Votre e-mail").fill("robot@example.com")
+  await page.getByLabel("Votre message").fill(`Achetez nos liens ${stamp}`)
+  await page.locator("#contact-website").fill("https://spam.example")
+  await click(page, page.getByRole("button", { name: "Envoyer le message" }))
+  await expect(page.getByRole("status")).toContainText("Message envoyé")
+  await page.waitForTimeout(3000)
+  expect(await inboxMail(stamp)).toHaveLength(0)
+})
+
+test("CONT-03 Depuis la fiche produit et le suivi ; petit écran sans débordement", async ({ browser }, info) => {
+  await page.goto(WIPES)
+  await click(page, page.getByRole("link", { name: "Écrivez-nous" }))
+  await expect(page).toHaveURL(/\/contact\?sujet=avant_achat$/)
+  await expect(page.getByRole("radio", { name: "Une question avant d'acheter" })).toBeChecked()
+  await page.goto(`/suivi?commande=${orderNo}`)
+  await page.getByLabel("E-mail utilisé pour la commande").fill(email)
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  await click(page, page.locator("main").getByRole("link", { name: "Écrivez-nous" }))
+  await expect(page.getByRole("radio", { name: "Ma commande" })).toBeChecked()
+  await expect(page.getByLabel(/Numéro de commande/)).toHaveValue(orderNo)
+  const m = await newShopper(browser, { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, info.outputDir + "/video-360")
+  try {
+    await m.page.goto("/contact")
+    expect(await m.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    await info.attach("contact 360 px", { body: await m.page.screenshot({ fullPage: true }), contentType: "image/png" })
   } finally { await m.ctx.close() }
 })
 

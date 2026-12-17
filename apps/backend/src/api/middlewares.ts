@@ -19,6 +19,7 @@ const limitWith = (limiter: Limiter) => (req: MedusaRequest, res: MedusaResponse
 
 const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute / IP sur les formulaires publics
 const trackRateLimit = limitWith(createLimiter(10, 60_000)) // suivi de commande : compteur séparé de la rétractation
+const contactRateLimit = limitWith(createLimiter(5, 60_000)) // formulaire de contact
 const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
 
 // Les métadonnées d'une ligne portent la personnalisation validée (et l'exclusion de la rétractation, L221-28) :
@@ -58,6 +59,17 @@ export const PersonalizedItemSchema = z.object({
     gift_note: z.string().max(500).optional(),
   }).strict(),
 }).strict()
+
+// Texte libre : caractères de contrôle retirés (sauf retours à la ligne), espaces de début et fin supprimés
+const clean = (max: number, min = 1) => z.string().transform((v) => v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(min).max(max))
+export const ContactSchema = z.object({
+  name: clean(80, 2),
+  email: z.string().trim().email().max(254),
+  subject: z.enum(["avant_achat", "commande", "souci", "autre"]),
+  order_display_id: z.number().int().positive().nullish(),
+  message: clean(2000, 10),
+  website: z.string().max(200).optional(), // champ piège invisible
+})
 
 export const OrderStatusSchema = z.object({
   order_display_id: z.number().int().positive(),
@@ -132,6 +144,7 @@ export default defineMiddlewares({
     { matcher: "/admin/products/:id/supplier", method: "POST", middlewares: [validateAndTransformBody(ProductSupplierSchema)] },
     { matcher: "/admin/cj/products/:pid/import", method: "POST", middlewares: [validateAndTransformBody(CjImportSchema)] },
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
+    { matcher: "/store/contact", method: "POST", middlewares: [contactRateLimit, validateAndTransformBody(ContactSchema)] },
     { matcher: "/store/order-status", method: "POST", middlewares: [trackRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/withdrawals/start", method: "POST", middlewares: [rateLimit, validateAndTransformBody(StartWithdrawalSchema)] },
     { matcher: "/store/withdrawals/confirm", method: "POST", middlewares: [rateLimit, validateAndTransformBody(ConfirmWithdrawalSchema)] },

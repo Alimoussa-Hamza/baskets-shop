@@ -52,6 +52,7 @@ export function MobileMenu({ sections }: { sections: MenuSection[] }) {
                 </div>))}
               <ul className="border-t border-line pt-4">
                 <li><Link href="/suivi" className={item("/suivi")}>Suivre ma commande</Link></li>
+                <li><Link href="/contact" className={item("/contact")}>Nous écrire</Link></li>
                 <li><Link href="/livraison-et-retours" className={item("/livraison-et-retours")}>Livraison et retours</Link></li>
                 <li><Link href="/retractation" className={`${item("/retractation")} text-accent underline underline-offset-2`}>Renoncer au contrat ici</Link></li>
               </ul>

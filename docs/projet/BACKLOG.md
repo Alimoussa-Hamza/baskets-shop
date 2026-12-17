@@ -11,7 +11,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | ID | Titre | Épopée | Prio | Points | Qui | Statut |
 |---|---|---|---|---|---|---|
 | SLZ-1 | Suivi de commande sans compte | Après-vente | P1 | 5 | Dev | Terminé |
-| SLZ-2 | Page et formulaire Contact | Après-vente | P1 | 3 | Dev | À faire |
+| SLZ-2 | Page et formulaire Contact | Après-vente | P1 | 3 | Dev | Terminé |
 | SLZ-3 | Prix barré sur la fiche produit | Conversion | P1 | 2 | Dev | À faire |
 | SLZ-4 | Mesure d'audience Matomo avec consentement | Mesure | P1 | 3 | Dev | À faire |
 | SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | À faire |
@@ -23,6 +23,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-11 | Compte Stripe SILAZ en mode réel | Mise en ligne | P1 | 1 | Toi | Bloqué (statut juridique) |
 | SLZ-12 | Photos réelles des produits | Mise en ligne | P1 | 2 | Toi + Dev | Bloqué (échantillons) |
 | SLZ-13 | Informations légales définitives | Mise en ligne | P1 | 1 | Toi + Dev | Bloqué (SIRET, GPSR, REP, médiateur) |
+| SLZ-14 | Retirer l'ancien connecteur CJ (synchro de stock en boucle) | Technique | P2 | 2 | Dev | À valider |
 
 ---
 
@@ -54,10 +55,10 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 **Récit :** en tant que visiteur, je veux poser une question à la boutique facilement, pour être rassuré avant ou après mon achat.
 
 **Tâches :**
-- [ ] SLZ-2.1 Backend : route `POST /store/contact` (validation, champ piège, limite), e-mail à `CONTACT_INBOX` avec réponse au client, accusé au client.
-- [ ] SLZ-2.2 Boutique : page `/contact` (coordonnées, délai, réponses rapides, formulaire).
-- [ ] SLZ-2.3 Liens : pied de page, menu mobile, fiche produit, page de suivi.
-- [ ] SLZ-2.4 Tests CONT-01 à CONT-03, documentation.
+- [x] SLZ-2.1 Backend : route `POST /store/contact` (validation, champ piège, limite de 5 par minute), e-mail à `CONTACT_INBOX` avec réponse au client, accusé au client.
+- [x] SLZ-2.2 Boutique : page `/contact` (coordonnées, délai, réponses rapides, formulaire).
+- [x] SLZ-2.3 Liens : pied de page, menu mobile, fiche produit, page de suivi.
+- [x] SLZ-2.4 Tests CONT-01 à CONT-03, documentation.
 
 **Critères d'acceptation :**
 1. Un message valide arrive dans la boîte de la boutique (Mailpit en local), répondre au mail répond au client.
@@ -127,7 +128,8 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-10 | E-mails réels | Créer le compte chez le prestataire | Branchement SMTP, SPF/DKIM/DMARC, logo des e-mails |
 | SLZ-11 | Stripe réel | Ouvrir un compte Stripe au nom de SILAZ | Clés et webhook de production |
 | SLZ-12 | Photos | Échantillons de l'atelier, séance photo | Intégration, formats, textes alternatifs |
-| SLZ-13 | Légal | SIRET, adresse, GPSR, REP, médiateur | Remplissage des pages, des e-mails et des factures |
+| SLZ-13 | Légal | SIRET, adresse, GPSR, REP, médiateur | Remplissage des pages, des e-mails et des factures ; politique de confidentialité (vide aujourd'hui) listant commande, suivi, contact, rétractation, mesure d'audience, avec durées de conservation |
+| SLZ-14 | Nettoyage technique | Valider le retrait | Retirer la tâche de stock CJ (appels refusés en boucle, « Too Many Requests »), l'import CJ, le module `size-guide` et `seed-demo` de l'ancienne boutique |
 
 ## Journal
 
@@ -135,4 +137,5 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-2 | Terminé : unitaires 42/42, recette 43/43 (CONT-01 à 03) ; ordinateur et 360 px sans débordement |
 | 18/12/2026 | SLZ-1 | Terminé : tests unitaires 40/40, cahier 30/30 (SUIVI-01 à 04), personnalisation 10/10, paiement 5/5 ; ordinateur, iPhone 13 et 360 px sans débordement |

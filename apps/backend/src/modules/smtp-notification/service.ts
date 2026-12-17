@@ -38,10 +38,13 @@ class SmtpNotificationProviderService extends AbstractNotificationProviderServic
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "E-mail sans sujet ni contenu")
     }
     const bcc = typeof n.provider_data?.bcc === "string" ? n.provider_data.bcc : undefined
+    // Formulaire de contact : « Répondre » dans la messagerie de la boutique écrit directement au client
+    const replyTo = typeof n.provider_data?.reply_to === "string" ? n.provider_data.reply_to : undefined
     const info = await this.transporter.sendMail({
       from: n.from ?? this.from,
       to: n.to,
       bcc,
+      replyTo,
       subject: n.content.subject,
       html: n.content.html,
       text: n.content.text,

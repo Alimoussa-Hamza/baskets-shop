@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.1 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.2 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -19,7 +19,7 @@ Prérequis :
 - **Paiement de test** : `NEXT_PUBLIC_TEST_PAYMENT=1` côté boutique ; pour `npm run e2e`, relais `stripe listen` ouvert.
 - **E-mails** : Mailpit (`http://localhost:8025`).
 - **Cas marqués « admin »** : variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` (comptes locaux uniquement).
-- **Limites anti-abus** du backend (10 rétractations, 10 suivis de commande, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
+- **Limites anti-abus** du backend (10 rétractations, 10 suivis de commande, 5 messages de contact, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
 
 Les tests créent de vraies commandes dans la base **locale**. Ne jamais les pointer vers la production.
 
@@ -86,6 +86,14 @@ La fiche personnalisable (coffret) est couverte par la section 8.
 | SUIVI-03 | Expédition (admin) | Saisir un n° Colissimo sur la commande atelier, rouvrir le suivi | « Expédiée », « Colissimo : n° », lien vers laposte.fr ; e-mail « est en route » avec le lien `/suivi?commande=` | P1 |
 | SUIVI-04 | Petit écran | Suivi à 360 px de large | Lisible, frise verticale, aucun débordement horizontal | P1 |
 
+## 5 ter. Contact (SLZ-2)
+
+| ID | Cas | Étapes | Résultat attendu | Prio |
+|---|---|---|---|---|
+| CONT-01 | Message | Pied de page « Nous écrire » ; envoyer vide ; choisir « Ma commande » sans n° ; compléter et envoyer | Erreurs sous chaque champ, curseur sur le 1er ; n° exigé pour « Ma commande » ; « Message envoyé » ; la boîte de la boutique reçoit « [Contact] Ma commande – commande n° … » avec réponse au client ; le client reçoit « Nous avons bien reçu votre message » | P1 |
+| CONT-02 | Robot | Remplir le champ piège invisible | « Message envoyé » affiché, aucun e-mail transmis | P2 |
+| CONT-03 | Accès et mobile | Lien « Écrivez-nous » de la fiche produit, puis de la page de suivi ; page à 360 px | Sujet présélectionné (avant achat, ou « Ma commande » avec le n°) ; aucun débordement | P2 |
+
 ## 6. Après-vente et pages légales
 
 | ID | Cas | Étapes | Résultat attendu | Prio |
@@ -131,5 +139,6 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.2 | **43/43 réussis** (boutique 33 dont SUIVI et CONT + personnalisation 10) | Tests unitaires backend 42/42 |
 | 18/12/2026 | 2.1 | **40/40 réussis** (boutique 30 dont SUIVI-01 à 04 + personnalisation 10) | `npm run e2e` : 5 réussis, 5 sautés (doublons iPhone prévus) ; tests unitaires backend 40/40 |
 | 12/12/2026 | 2.0 | **36/36 réussis** (boutique 26 + personnalisation 10) | `npm run e2e` : 5 réussis (Stripe ×4, code promo), 5 sautés (doublons iPhone prévus) ; 17 pages contrôlées sans trace de l'ancienne boutique |

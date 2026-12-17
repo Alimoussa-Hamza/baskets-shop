@@ -103,6 +103,7 @@ async function ArticlePage({ p, genre, category, catLabel, canonical }: MP) {
               <dt className="text-muted">Responsable dans l'UE</dt><dd>{BRAND.legal.gpsrResponsible}</dd>
               <dt className="text-muted">Contact</dt><dd>{BRAND.legal.contactEmail}</dd>
             </dl></details>
+          <p className="pt-4 text-sm text-muted">Une question sur cet article ? <Link href="/contact?sujet=avant_achat" className="link">Écrivez-nous</Link></p>
         </div>
       </MadeToOrderProduct>
 

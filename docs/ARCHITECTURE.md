@@ -132,6 +132,13 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 - Page `/suivi?commande=<n°>` (`components/order-tracking.tsx`) : frise, articles et personnalisation, arrivée estimée en jours ouvrés (week-ends et jours fériés exclus). Liens : pied de page, menu mobile, page de confirmation.
 - E-mails de confirmation et d'expédition : bouton « Suivre ma commande ». L'adresse du site vient de la métadonnée `site_url` du canal de vente, sinon de la 1re adresse de `STOREFRONT_URL` ; sans adresse valide, pas de lien.
 
+## 7 ter. Contact (SLZ-2, 18/12/2026)
+
+- `POST /store/contact` : nom, e-mail, sujet (`avant_achat`, `commande`, `souci`, `autre`), n° de commande, message (10 à 2 000 caractères, caractères de contrôle retirés). 5 messages/min/IP. Champ piège `website` : réponse normale, rien n'est transmis.
+- Envoi à `CONTACT_INBOX` (à défaut `SHOP_NOTIFY_EMAIL`) avec **Reply-To = client** (option `reply_to` ajoutée au fournisseur SMTP), puis accusé au client avec copie du message. Sans SMTP ou sans boîte : 503 et la page propose l'adresse e-mail de la boutique.
+- `GET /store/contact` renvoie le délai de réponse annoncé (`CONTACT_REPLY_DELAY`, « sous 2 jours ouvrés » par défaut) : source unique pour la page et l'accusé.
+- Page `/contact?sujet=&commande=` (`components/contact-form.tsx`, sujets dans `lib/contact.ts`, partagé serveur/client). Liens : pied de page, menu mobile, fiche produit, page de suivi.
+
 ## 8. SEO
 
 - URLs `/cadeaux-naissance/coffrets-naissance/nom-article` ; titre, méta et H1 uniques ; canonicals ; sitemap dynamique (squelette) ; JSON-LD Product/Offer/AggregateRating/BreadcrumbList (`apps/storefront/src/lib/jsonld.ts`). AggregateRating uniquement avec de vrais avis approuvés.

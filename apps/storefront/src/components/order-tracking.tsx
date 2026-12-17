@@ -134,7 +134,7 @@ export function OrderTracking({ initialOrder = "" }: { initialOrder?: string }) 
         </div>
 
         <p className="text-sm text-muted">
-          Une question sur cette commande ? Écrivez-nous en indiquant le n° {order.order_display_id}.{" "}
+          Une question sur cette commande ? <Link href={`/contact?sujet=commande&commande=${order.order_display_id}`} className="link">Écrivez-nous</Link>.{" "}
           <Link href="/retractation" className="link">Renoncer au contrat</Link> (articles non personnalisés).
         </p>
         <button type="button" className="btn-secondary" onClick={() => { setOrder(null); setEmail("") }}>Suivre une autre commande</button>

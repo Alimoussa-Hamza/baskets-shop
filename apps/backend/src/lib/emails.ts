@@ -167,3 +167,43 @@ ${trackButton(d.shop ?? DEFAULT_SHOP, d.displayId)}
 <p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
 }
+
+// ---------- Formulaire de contact (SLZ-2)
+export const CONTACT_SUBJECTS = {
+  avant_achat: "Une question avant d'acheter",
+  commande: "Ma commande",
+  souci: "Un souci avec un article",
+  autre: "Autre chose",
+} as const
+export type ContactSubject = keyof typeof CONTACT_SUBJECTS
+export type ContactData = { name: string; email: string; subject: ContactSubject; orderDisplayId?: number | null; message: string; receivedAt: Date; shop?: Shop }
+
+// Pour la boutique : tout le contenu, « Répondre » écrit au client (reply_to posé à l'envoi)
+export function contactToShop(d: ContactData): Mail {
+  const topic = CONTACT_SUBJECTS[d.subject]
+  const subject = `[Contact] ${topic}${d.orderDisplayId ? ` – commande n° ${d.orderDisplayId}` : ""} – ${d.name}`
+  const meta = [`De : ${d.name} <${d.email}>`, `Sujet : ${topic}`, d.orderDisplayId ? `Commande : n° ${d.orderDisplayId}` : null, `Reçu le : ${paris(d.receivedAt)}`].filter(Boolean) as string[]
+  const text = [...meta, ``, d.message, ``, `Répondez directement à cet e-mail pour écrire au client.`].join("\n")
+  const html = wrap(topic, `
+<p style="color:#555">${meta.map(esc).join("<br>")}</p>
+<p style="white-space:pre-wrap;border-left:3px solid #e6dccb;padding-left:12px">${esc(d.message)}</p>
+<p style="font-size:13px;color:#555">Répondez directement à cet e-mail pour écrire au client.</p>`, d.shop)
+  return { subject, html, text }
+}
+
+// Pour le client : accusé de réception avec une copie de son message
+export function contactAck(d: ContactData & { replyDelay: string }): Mail {
+  const shop = d.shop ?? DEFAULT_SHOP
+  const subject = `Nous avons bien reçu votre message`
+  const text = [
+    `Bonjour ${d.name},`, ``,
+    `Merci pour votre message : nous vous répondons ${d.replyDelay}, à cette adresse.`, ``,
+    `Votre message :`, d.message, ``, `${shop.name}`,
+  ].join("\n")
+  const html = wrap(`Nous avons bien reçu votre message`, `
+<p>Bonjour ${esc(d.name)},</p>
+<p>Merci pour votre message : nous vous répondons ${esc(d.replyDelay)}, à cette adresse.</p>
+<p style="color:#555">Votre message :</p>
+<p style="white-space:pre-wrap;border-left:3px solid #e6dccb;padding-left:12px;color:#555">${esc(d.message)}</p>`, shop)
+  return { subject, html, text }
+}
