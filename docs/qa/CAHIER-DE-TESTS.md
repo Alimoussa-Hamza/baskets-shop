@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.0 – 12/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.1 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -19,7 +19,7 @@ Prérequis :
 - **Paiement de test** : `NEXT_PUBLIC_TEST_PAYMENT=1` côté boutique ; pour `npm run e2e`, relais `stripe listen` ouvert.
 - **E-mails** : Mailpit (`http://localhost:8025`).
 - **Cas marqués « admin »** : variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` (comptes locaux uniquement).
-- **Limites anti-abus** du backend (10 rétractations, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
+- **Limites anti-abus** du backend (10 rétractations, 10 suivis de commande, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
 
 Les tests créent de vraies commandes dans la base **locale**. Ne jamais les pointer vers la production.
 
@@ -77,6 +77,15 @@ La fiche personnalisable (coffret) est couverte par la section 8.
 | CHK-05 | Commande | Cocher les CGV, payer (paiement de test) | Page de confirmation avec n° de commande et délai, panier vidé | P1 |
 | CHK-06 | E-mail de confirmation | Ouvrir Mailpit | E-mail « Confirmation de votre commande » avec le bon n° | P1 |
 
+## 5 bis. Suivi de commande (SLZ-1)
+
+| ID | Cas | Étapes | Résultat attendu | Prio |
+|---|---|---|---|---|
+| SUIVI-01 | Suivi depuis la confirmation | Bouton « Suivre ma commande », saisir l'e-mail en majuscules | N° prérempli ; étape « Commande reçue » ou « En broderie », frise de 4 étapes, articles, arrivée estimée ; l'adresse n'apparaît pas | P1 |
+| SUIVI-02 | Mauvaises informations | Bon n° + autre e-mail, puis n° inconnu + bon e-mail | Le même message « Aucune commande ne correspond… » dans les deux cas | P1 (sécurité) |
+| SUIVI-03 | Expédition (admin) | Saisir un n° Colissimo sur la commande atelier, rouvrir le suivi | « Expédiée », « Colissimo : n° », lien vers laposte.fr ; e-mail « est en route » avec le lien `/suivi?commande=` | P1 |
+| SUIVI-04 | Petit écran | Suivi à 360 px de large | Lisible, frise verticale, aucun débordement horizontal | P1 |
+
 ## 6. Après-vente et pages légales
 
 | ID | Cas | Étapes | Résultat attendu | Prio |
@@ -122,4 +131,5 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.1 | **40/40 réussis** (boutique 30 dont SUIVI-01 à 04 + personnalisation 10) | `npm run e2e` : 5 réussis, 5 sautés (doublons iPhone prévus) ; tests unitaires backend 40/40 |
 | 12/12/2026 | 2.0 | **36/36 réussis** (boutique 26 + personnalisation 10) | `npm run e2e` : 5 réussis (Stripe ×4, code promo), 5 sautés (doublons iPhone prévus) ; 17 pages contrôlées sans trace de l'ancienne boutique |

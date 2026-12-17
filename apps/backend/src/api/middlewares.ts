@@ -18,6 +18,7 @@ const limitWith = (limiter: Limiter) => (req: MedusaRequest, res: MedusaResponse
 }
 
 const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute / IP sur les formulaires publics
+const trackRateLimit = limitWith(createLimiter(10, 60_000)) // suivi de commande : compteur séparé de la rétractation
 const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
 
 // Les métadonnées d'une ligne portent la personnalisation validée (et l'exclusion de la rétractation, L221-28) :
@@ -57,6 +58,11 @@ export const PersonalizedItemSchema = z.object({
     gift_note: z.string().max(500).optional(),
   }).strict(),
 }).strict()
+
+export const OrderStatusSchema = z.object({
+  order_display_id: z.number().int().positive(),
+  email: z.string().email().max(254),
+})
 
 export const StartWithdrawalSchema = z.object({
   order_display_id: z.number().int().positive(),
@@ -126,6 +132,7 @@ export default defineMiddlewares({
     { matcher: "/admin/products/:id/supplier", method: "POST", middlewares: [validateAndTransformBody(ProductSupplierSchema)] },
     { matcher: "/admin/cj/products/:pid/import", method: "POST", middlewares: [validateAndTransformBody(CjImportSchema)] },
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
+    { matcher: "/store/order-status", method: "POST", middlewares: [trackRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/withdrawals/start", method: "POST", middlewares: [rateLimit, validateAndTransformBody(StartWithdrawalSchema)] },
     { matcher: "/store/withdrawals/confirm", method: "POST", middlewares: [rateLimit, validateAndTransformBody(ConfirmWithdrawalSchema)] },
     { matcher: "/store/carts/:id/personalized-items", method: "POST", middlewares: [cartRateLimit, validateAndTransformBody(PersonalizedItemSchema)] },

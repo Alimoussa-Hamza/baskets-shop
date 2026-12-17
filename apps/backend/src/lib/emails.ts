@@ -12,7 +12,11 @@ const paris = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long",
 
 // Marque affichée dans les e-mails : celle du canal de vente de la commande (metadata.brand_name, brand_color,
 // brand_logo_url et legal_line du canal, modifiables dans l'admin), à défaut SHOP_NAME / SHOP_LEGAL_LINE, puis SILAZ.
-export type Shop = { name: string; legal: string; color: string; logoUrl: string | null }
+export type Shop = { name: string; legal: string; color: string; logoUrl: string | null; siteUrl: string | null }
+function siteUrlOf(v: unknown): string | null {
+  const s = typeof v === "string" ? v.trim().replace(/\/+$/, "") : ""
+  return /^https?:\/\/[^\s"<>]+$/i.test(s) ? s : null
+}
 const str = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d)
 // Identité légale de l'éditeur : à compléter une fois le statut et l'immatriculation connus.
 const DEFAULT_SHOP: Shop = {
@@ -20,6 +24,8 @@ const DEFAULT_SHOP: Shop = {
   legal: str(process.env.SHOP_LEGAL_LINE, "[Raison sociale, SIRET et adresse à compléter avant le lancement]"),
   color: "#3b2a22",
   logoUrl: null,
+  // Adresse publique de la boutique, pour les liens des e-mails : 1re adresse de STOREFRONT_URL
+  siteUrl: siteUrlOf((process.env.STOREFRONT_URL ?? "").split(",")[0]),
 }
 export function shopOf(channel?: { metadata?: Record<string, unknown> | null } | null): Shop {
   const m = channel?.metadata ?? {}
@@ -28,7 +34,19 @@ export function shopOf(channel?: { metadata?: Record<string, unknown> | null } |
     color: /^#[0-9a-f]{6}$/i.test(String(m.brand_color ?? "")) ? String(m.brand_color) : DEFAULT_SHOP.color,
     // Image du logo : seulement une adresse https publique (une image locale n'arriverait jamais chez le client)
     logoUrl: /^https:\/\/[^\s"<>]+\.png$/i.test(String(m.brand_logo_url ?? "")) ? String(m.brand_logo_url) : null,
+    siteUrl: siteUrlOf(m.site_url) ?? DEFAULT_SHOP.siteUrl,
   }
+}
+
+// Lien « Suivre ma commande » (page /suivi, n° prérempli ; l'e-mail reste à saisir : il ne circule pas dans l'URL)
+export const trackUrl = (shop: Shop, displayId: number) => (shop.siteUrl ? `${shop.siteUrl}/suivi?commande=${displayId}` : null)
+const trackButton = (shop: Shop, displayId: number) => {
+  const url = trackUrl(shop, displayId)
+  return url ? `<p style="margin:24px 0"><a href="${esc(url)}" style="display:inline-block;background:${shop.color};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Suivre ma commande</a></p>` : ""
+}
+const trackText = (shop: Shop, displayId: number) => {
+  const url = trackUrl(shop, displayId)
+  return url ? [`Suivre ma commande : ${url}`, ``] : []
 }
 
 // En-tête d'e-mail : le logo en PNG s'il est hébergé (brand_logo_url ; le SVG n'est pas lu par les messageries),
@@ -113,12 +131,12 @@ export function shipmentNotice(d: ShipmentData): Mail {
   const via = d.carrier ? ` avec ${d.carrier}` : ""
   const notice = withdrawalNotice(d.items)
   const text = [
-    `Bonne nouvelle : votre colis est parti${via}.`, ``, `Numéro de suivi : ${d.trackingNumber}`, ``,
+    `Bonne nouvelle : votre colis est parti${via}.`, ``, `Numéro de suivi : ${d.trackingNumber}`, ``, ...trackText(d.shop ?? DEFAULT_SHOP, d.orderDisplayId),
     `Contenu du colis :`, ...d.items.map((i) => `- ${i.text}${i.personalization ? ` (${i.personalization})` : ""}`), ``, notice,
   ].join("\n")
   const html = wrap(`Votre commande n° ${d.orderDisplayId} est en route`, `
 <p>Bonne nouvelle : votre colis est parti${esc(via)}.</p>
-<p>Numéro de suivi : <strong>${esc(d.trackingNumber)}</strong></p>
+<p>Numéro de suivi : <strong>${esc(d.trackingNumber)}</strong></p>${trackButton(d.shop ?? DEFAULT_SHOP, d.orderDisplayId)}
 <p>Contenu du colis :</p><ul>${d.items.map((i) => `<li>${esc(i.text)}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
 <p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
@@ -139,12 +157,13 @@ export function orderConfirmation(d: OrderMailData): Mail {
     `Merci pour votre commande n° ${d.displayId}.`, ``, ...lines,
     `${d.shippingName ?? "Livraison"} : ${eur(d.shippingTotal)}`,
     `Total TTC : ${eur(d.total)} (dont TVA ${eur(d.taxTotal)})`, ``,
-    d.address ? `Adresse de livraison : ${d.address}` : ``, ``, notice,
+    d.address ? `Adresse de livraison : ${d.address}` : ``, ``, ...trackText(d.shop ?? DEFAULT_SHOP, d.displayId), notice,
   ].join("\n")
   const html = wrap(`Merci pour votre commande n° ${d.displayId}`, `
 <ul>${d.items.map((i) => `<li>${esc(i.quantity)} × ${esc(i.title)}${i.variant ? ` (${esc(i.variant)})` : ""} – ${esc(eur(i.total))}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
 <p>${esc(d.shippingName ?? "Livraison")} : ${esc(eur(d.shippingTotal))}<br><strong>Total TTC : ${esc(eur(d.total))}</strong> (dont TVA ${esc(eur(d.taxTotal))})</p>
 ${d.address ? `<p>Adresse de livraison : ${esc(d.address)}</p>` : ""}
+${trackButton(d.shop ?? DEFAULT_SHOP, d.displayId)}
 <p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
 }

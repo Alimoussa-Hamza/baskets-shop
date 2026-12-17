@@ -22,6 +22,7 @@ export function Footer() {
           </ul></nav>
         <nav aria-label="Aide"><h2 className={h}>Aide</h2>
           <ul className={col}>
+            <li><Link href="/suivi" className="hover:text-accent">Suivre ma commande</Link></li>
             <li><Link href="/livraison-et-retours" className="hover:text-accent">Livraison et retours</Link></li>
             {/* Obligation : fonctionnalité de rétractation visible en permanence, sans compte */}
             <li><Link href="/retractation" className="link font-medium">Renoncer au contrat ici (rétractation)</Link></li>

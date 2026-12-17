@@ -1,5 +1,5 @@
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test"
-import { admin, adminToken, caption, click, euros, newShopper, type, waitForMail } from "./outils"
+import { admin, adminToken, caption, click, euros, mailText, newShopper, type, waitForMail } from "./outils"
 
 // Cahier de tests de la boutique SILAZ (docs/qa/CAHIER-DE-TESTS.md, sections 1 à 7) : un test par identifiant,
 // dans l'ordre d'un vrai client, sur un seul navigateur (même panier du début à la fin). Le parcours de commande
@@ -154,7 +154,7 @@ test("CHK-01 Formulaire vide refusé", async () => {
   await click(page, page.getByRole("link", { name: "Commander" }).or(page.getByRole("button", { name: "Commander" })).first())
   await expect(page).toHaveURL(/\/commande$/)
   await click(page, page.getByRole("button", { name: /continuer vers la livraison/i }))
-  await expect(page.getByRole("alert").first()).toBeVisible()
+  await expect(page.locator("main").getByRole("alert").first()).toBeVisible()
   await expect(page.getByRole("button", { name: /continuer vers le paiement/i })).toBeHidden()
 })
 
@@ -182,7 +182,7 @@ test("CHK-04 CGV obligatoires", async () => {
   await expect(fake.or(page.getByRole("note").filter({ hasText: "Mode test" }))).toBeVisible()
   if (await fake.isVisible()) await click(page, fake)
   await click(page, page.getByRole("button", { name: /commander avec obligation de paiement/i }))
-  await expect(page.getByRole("alert").filter({ hasText: "conditions générales de vente" })).toBeVisible()
+  await expect(page.locator("main").getByRole("alert").filter({ hasText: "conditions générales de vente" })).toBeVisible()
 })
 
 test("CHK-05 Commande confirmée, panier vidé", async () => {
@@ -198,6 +198,65 @@ test("CHK-05 Commande confirmée, panier vidé", async () => {
 test("CHK-06 E-mail de confirmation", async () => {
   expect(orderNo, "dépend de CHK-05").not.toBe("")
   expect(await waitForMail(email, /Confirmation de votre commande/)).toContain(orderNo)
+})
+
+// ---------- 5 bis. Suivi de commande (sans compte)
+test("SUIVI-01 Suivi depuis la confirmation : étape, articles, jamais l'adresse", async () => {
+  expect(orderNo, "dépend de CHK-05").not.toBe("")
+  await page.goto("/commande/confirmation")
+  await click(page, page.locator("main").getByRole("link", { name: "Suivre ma commande" }))
+  await expect(page).toHaveURL(new RegExp(`/suivi\\?commande=${orderNo}$`))
+  await expect(page.getByLabel("Numéro de commande")).toHaveValue(orderNo)
+  await type(page, page.getByLabel("E-mail utilisé pour la commande"), email.toUpperCase()) // majuscules ignorées
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  const status = page.getByRole("status")
+  await expect(status).toContainText(`Commande n° ${orderNo}`)
+  await expect(status.getByRole("heading", { level: 2 })).toHaveText(/Commande reçue|En broderie/)
+  await expect(page.getByRole("list", { name: "Étapes de la commande" }).getByRole("listitem")).toHaveCount(4)
+  await expect(page.locator("main")).toContainText("Lot de 2 lingettes")
+  await expect(page.locator("main")).toContainText("Arrivée estimée")
+  await expect(page.locator("main")).not.toContainText("Mirabeau")
+})
+
+test("SUIVI-02 Mauvais e-mail ou numéro inconnu : même réponse", async () => {
+  await page.goto("/suivi")
+  await type(page, page.getByLabel("Numéro de commande"), orderNo)
+  await type(page, page.getByLabel("E-mail utilisé pour la commande"), "quelqu.un@example.com")
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  const wrongEmail = await page.locator("main").getByRole("alert").textContent()
+  await page.getByLabel("Numéro de commande").fill("999999999")
+  await page.getByLabel("E-mail utilisé pour la commande").fill(email)
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  await expect(page.locator("main").getByRole("alert")).toHaveText(wrongEmail!)
+  expect(wrongEmail).toContain("Aucune commande ne correspond")
+})
+
+test("SUIVI-03 Expédition saisie dans l'admin : n° de suivi, lien transporteur, e-mail (admin)", async () => {
+  const token = await adminToken()
+  test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
+  const { supplier_orders } = await admin(token!, "/admin/supplier-orders")
+  const spo = supplier_orders.find((s: { order_display_id: number }) => String(s.order_display_id) === orderNo)
+  expect(spo, "commande atelier de la commande QA").toBeTruthy()
+  await admin(token!, `/admin/supplier-orders/${spo.id}/ship`, { tracking_number: "6A00000QA01", carrier: "Colissimo" })
+  await page.goto(`/suivi?commande=${orderNo}`)
+  await type(page, page.getByLabel("E-mail utilisé pour la commande"), email)
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  await expect(page.getByRole("status").getByRole("heading", { level: 2 })).toHaveText("Expédiée")
+  await expect(page.locator("main")).toContainText("Colissimo : 6A00000QA01")
+  await expect(page.getByRole("link", { name: /Suivre chez le transporteur/ })).toHaveAttribute("href", /laposte\.fr.*6A00000QA01/)
+  expect(await mailText(email, /est en route/)).toContain(`/suivi?commande=${orderNo}`)
+})
+
+test("SUIVI-04 Suivi sur petit écran (360 px) : lisible, sans débordement", async ({ browser }, info) => {
+  const m = await newShopper(browser, { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, info.outputDir + "/video-360")
+  try {
+    await m.page.goto(`/suivi?commande=${orderNo}`)
+    await m.page.getByLabel("E-mail utilisé pour la commande").fill(email)
+    await m.page.getByRole("button", { name: "Voir ma commande" }).click()
+    await expect(m.page.getByRole("status")).toContainText(`Commande n° ${orderNo}`)
+    expect(await m.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    await info.attach("suivi 360 px", { body: await m.page.screenshot({ fullPage: true }), contentType: "image/png" })
+  } finally { await m.ctx.close() }
 })
 
 // ---------- 6. Après-vente et pages légales

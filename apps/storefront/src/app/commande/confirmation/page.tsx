@@ -39,7 +39,10 @@ export default async function ConfirmationPage() {
         {order.items.some((i) => !isPersonalized(i.metadata)) && (
           <p className="mt-3">Vous disposez de 14 jours à compter de la réception de votre colis pour vous rétracter{order.items.some((i) => isPersonalized(i.metadata)) ? " des articles non personnalisés" : ""}, sans avoir à vous justifier : <Link href="/retractation" className="link">renoncer au contrat ici</Link> (munissez-vous de votre numéro de commande : {order.display_id}).</p>)}
       </div>
-      <p className="mt-8 text-center"><Link href="/" className="btn-secondary">Retour à la boutique</Link></p>
+      <p className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link href={`/suivi?commande=${order.display_id}`} className="btn-primary">Suivre ma commande</Link>
+        <Link href="/" className="btn-secondary">Retour à la boutique</Link>
+      </p>
     </section>
   )
 }

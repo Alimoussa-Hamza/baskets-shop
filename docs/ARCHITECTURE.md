@@ -125,6 +125,13 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 - **Rétractation partielle (29/10/2026)** : à l'étape 2, choix « toute la commande » ou « certains articles » ; `confirm` accepte `scope` + `item_ids`, vérifiés contre les articles de la commande (400 sinon) ; tous les articles cochés = rétractation totale. Les articles déjà couverts par une rétractation confirmée sont signalés (« Déjà rétracté ») et exclus. Testé : `e2e/retractation-partielle.spec.ts` (accusé et e-mail ne citent que les articles choisis).
 - **Reste à faire** : formulaire type téléchargeable, mention dans les CGV et sur la page produit/confirmation de commande, rétractation partielle **par quantité** (aujourd'hui par ligne de commande), calcul du délai (point de départ = réception) côté admin.
 
+## 7 bis. Suivi de commande sans compte (SLZ-1, 18/12/2026)
+
+- `POST /store/order-status` (n° de commande + e-mail) : mêmes règles que la rétractation (404 identique, 10 requêtes/min/IP, compteur séparé). La réponse ne contient **jamais l'adresse**.
+- Étapes calculées par `apps/backend/src/lib/order-tracking.ts` (fonction pure, testée) : reçue → en broderie (commande atelier transmise) → expédiée (n° de suivi, lien transporteur Colissimo, Chronopost, DHL, UPS, GLS) → livrée. Les expéditions Medusa standard (fulfillments) sont aussi prises en compte ; « expédiée en partie » si plusieurs colis.
+- Page `/suivi?commande=<n°>` (`components/order-tracking.tsx`) : frise, articles et personnalisation, arrivée estimée en jours ouvrés (week-ends et jours fériés exclus). Liens : pied de page, menu mobile, page de confirmation.
+- E-mails de confirmation et d'expédition : bouton « Suivre ma commande ». L'adresse du site vient de la métadonnée `site_url` du canal de vente, sinon de la 1re adresse de `STOREFRONT_URL` ; sans adresse valide, pas de lien.
+
 ## 8. SEO
 
 - URLs `/cadeaux-naissance/coffrets-naissance/nom-article` ; titre, méta et H1 uniques ; canonicals ; sitemap dynamique (squelette) ; JSON-LD Product/Offer/AggregateRating/BreadcrumbList (`apps/storefront/src/lib/jsonld.ts`). AggregateRating uniquement avec de vrais avis approuvés.
