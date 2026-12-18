@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { getLastOrder } from "@/lib/cart-data"
 import { eur, longestDelivery } from "@/lib/catalog"
 import { isPersonalized, personalizationLines } from "@/lib/personalization"
+import { TrackOrder } from "@/components/track-order"
 
 export const metadata: Metadata = { title: "Commande enregistrée", robots: { index: false } }
 export const dynamic = "force-dynamic"
@@ -15,6 +16,11 @@ export default async function ConfirmationPage() {
   const ship = order.shipping_methods?.[0]
   return (
     <section className="mx-auto max-w-2xl">
+      <TrackOrder order={{
+        id: String(order.display_id), total: order.total, tax: order.tax_total, shipping: order.shipping_total,
+        subtotal: order.item_total ?? order.total - order.shipping_total, discount: order.discount_total ?? 0,
+        items: order.items.map((i) => ({ sku: i.variant_sku ?? i.id, name: i.title, category: isPersonalized(i.metadata) ? "Personnalisé" : "Standard", price: i.unit_price ?? i.total / i.quantity, quantity: i.quantity })),
+      }} />
       <div className="text-center">
         <p aria-hidden="true" className="text-5xl text-success">✓</p>
         <h1 className="mt-4 text-4xl font-bold">Merci pour votre commande !</h1>

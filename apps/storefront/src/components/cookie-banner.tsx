@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react"
 
 // Consentement : « Tout refuser » et « Tout accepter » au même niveau (même style, même taille).
-// Aucun traceur non essentiel n'est chargé aujourd'hui ; ce composant expose le choix pour l'étape Matomo/GA4.
+// « Mesure d'audience » commande le chargement de Matomo (components/analytics.tsx, événement consent-changed).
+// Aucun traceur publicitaire n'est chargé, même si « Publicité » est accepté.
 // Durée de validité : 6 mois (à confirmer sur cnil.fr avant la mise en ligne).
 const KEY = "consent"
 const MAX_AGE = 60 * 60 * 24 * 183

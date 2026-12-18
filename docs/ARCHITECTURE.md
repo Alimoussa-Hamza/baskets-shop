@@ -162,7 +162,12 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 
 ## 10. Cookies, accessibilité, facturation
 
-À traiter à l'étape 4 : bandeau « refuser = accepter », Matomo sans consentement uniquement s'il remplit les conditions d'exemption CNIL (**à vérifier sur cnil.fr avant configuration**), WCAG 2.1 AA (focus visible et lien d'évitement déjà posés), facturation électronique selon le calendrier 2026-2027 (**à vérifier sur impots.gouv.fr**, dépend du statut juridique).
+**Mesure d'audience (SLZ-4, 18/12/2026)** : Matomo, chargé **seulement après accord** « Mesure d'audience » (choix plus strict que l'exemption CNIL, qui demanderait une configuration spécifique). `lib/analytics.ts` (fonctions sans effet sans accord), `components/analytics.tsx` (chargement, pages vues à chaque changement de chemin, retrait de l'accord = cookies `_pk_*` supprimés et page rechargée), `components/track-order.tsx` (commande, une fois par onglet).
+- Envoyé : chemin des pages **sans paramètres** (`?prenom=` et n° de commande ne partent jamais), événements Panier/Ajout, Commande/Début, Commande/Paiement, Commande/Confirmée, commande e-commerce (n°, montants, articles avec SKU et catégorie Personnalisé/Standard). Jamais de nom, d'e-mail, d'adresse ni de prénom brodé (vérifié par MES-02).
+- Configuration : `NEXT_PUBLIC_MATOMO_URL`, `NEXT_PUBLIC_MATOMO_SITE_ID` ; vides = désactivé. En local : `docker compose --profile matomo up -d` (http://localhost:8090). Réglages Matomo du site : devise **EUR**, e-commerce activé, anonymisation IP conservée.
+- Page `/cookies` : inventaire factuel des cookies (nécessaires, mesure), texte juridique à relire (SLZ-13).
+
+Reste de l'étape 4 : WCAG 2.1 AA (focus visible et lien d'évitement déjà posés), facturation électronique selon le calendrier 2026-2027 (**à vérifier sur impots.gouv.fr**, dépend du statut juridique).
 
 ## 11. Écarts et risques
 

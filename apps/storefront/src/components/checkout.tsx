@@ -1,11 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { listShipping, placeOrder, saveContact, selectShipping, startCardPayment, type Contact, type ShippingChoice } from "@/lib/cart-actions"
 import { CardPayment } from "./card-payment"
 import { eur } from "@/lib/catalog"
+import { trackCheckoutStart, trackPaymentStep } from "@/lib/analytics"
 
 type Step = 1 | 2 | 3
 
@@ -13,6 +14,10 @@ export function Checkout({ initial, total, testPayment, stripeKey, delivery }: {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [step, setStep] = useState<Step>(1)
+  // Une fois par affichage de la commande (React monte deux fois les composants en développement)
+  const started = useRef(false)
+  useEffect(() => { if (!started.current) { started.current = true; trackCheckoutStart() } }, [])
+  useEffect(() => { if (step === 3) trackPaymentStep() }, [step])
   const [c, setC] = useState<Contact>(initial)
   const [options, setOptions] = useState<ShippingChoice[]>([])
   const [option, setOption] = useState<string>("")

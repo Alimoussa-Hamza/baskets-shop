@@ -1,5 +1,6 @@
 # Infra locale : docker compose up -d   (Postgres, Redis, Mailpit)
 # Stack complète : docker compose --profile app up --build
+# Mesure d'audience en local (SLZ-4) : docker compose --profile matomo up -d   → http://localhost:8090
 services:
   postgres:
     image: postgres:17-alpine
@@ -55,5 +56,31 @@ services:
     env_file: ./apps/storefront/.env
     ports: ["8000:3000"]
     depends_on: [backend-server]
+  # Matomo local, pour tester la mesure d'audience (en production : Matomo hébergé ou instance dédiée)
+  matomo-db:
+    profiles: [matomo]
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MATOMO_DB_ROOT_PASSWORD:-matomo-local-root}
+      MARIADB_DATABASE: matomo
+      MARIADB_USER: matomo
+      MARIADB_PASSWORD: ${MATOMO_DB_PASSWORD:-matomo-local}
+    volumes: ["matomo-db:/var/lib/mysql"]
+  matomo:
+    profiles: [matomo]
+    image: matomo:5.3.2-apache
+    environment:
+      MATOMO_DATABASE_HOST: matomo-db
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: matomo
+      MATOMO_DATABASE_PASSWORD: ${MATOMO_DB_PASSWORD:-matomo-local}
+      MATOMO_DATABASE_DBNAME: matomo
+    depends_on: [matomo-db]
+    ports: ["127.0.0.1:8090:80"]
+    volumes: ["matomo-data:/var/www/html"]
+
 volumes:
   postgres-data:
+  matomo-db:
+  matomo-data:

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { addPersonalizedToCart, addToCart } from "@/lib/cart-actions"
+import { trackAddToCart } from "@/lib/analytics"
 import { eur, discountPct } from "@/lib/catalog"
 import { FONTS, MOTIFS, NAME_MAX, NOTE_MAX, embroiderable, fabricOf, nameError, noteError, type PersonalizationConfig } from "@/lib/personalization"
 import { CraftArt, artKindOf } from "./craft-art"
@@ -61,6 +62,7 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
         : await addToCart(variant.id, 1)
       if (!r.ok) return setError(r.error)
       dispatchEvent(new Event(CART_CHANGED))
+      trackAddToCart(title, variant.price)
       router.push("/panier")
     })
   }

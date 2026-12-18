@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.3 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.4 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -127,6 +127,16 @@ Suite : `e2e/qa/personnalisation.spec.ts`.
 | PERS-09 | Admin (admin) | Fiche commande dans l'admin, « Fiche atelier », page Commandes fournisseur, « Export CSV » | Encart « Personnalisation » avec les prénoms ; fiche imprimable (prénom en grand, article standard en simple ligne) ; CSV en UTF-8 avec BOM contenant les prénoms | P1 |
 | PERS-10 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur | P1 |
 
+## 9. Mesure d'audience (SLZ-4)
+
+Fichier `e2e/qa/mesure.spec.ts`. Prérequis : `docker compose --profile matomo up -d` et, côté boutique, `NEXT_PUBLIC_MATOMO_URL=http://localhost:8090`, `NEXT_PUBLIC_MATOMO_SITE_ID=1`. Sans Matomo joignable, la section est sautée. Avec `MATOMO_TOKEN` (jeton d'API Matomo local), la visite est aussi vérifiée dans Matomo.
+
+| ID | Cas | Étapes | Résultat attendu | Prio |
+|---|---|---|---|---|
+| MES-01 | Sans accord | « Tout refuser », fiche avec `?prenom=Jade`, ajout au panier | Aucune requête vers Matomo, aucun cookie `_pk_*` | P1 (CNIL) |
+| MES-02 | Avec accord | « Gérer mes cookies », cocher « Mesure d'audience », fiche avec `?prenom=`, ajout, commande complète, recharger la confirmation | Pages vues sans paramètres (le prénom ne part jamais) ; événements Panier/Ajout, Commande/Début, Paiement, Confirmée ; commande e-commerce une seule fois ; aucun e-mail, nom, adresse ni téléphone envoyé ; visite visible dans Matomo | P1 |
+| MES-03 | Retrait de l'accord | Décocher « Mesure d'audience » | Page rechargée, cookies `_pk_*` supprimés, plus aucune requête | P1 (CNIL) |
+
 ## Hors périmètre automatisé (à faire à la main)
 
 - Rendu Safari et Firefox réels.
@@ -140,6 +150,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.4 | **47/47 réussis** (boutique 34 + personnalisation 10 + mesure 3, vérifiée dans Matomo) | e2e 5/5 |
 | 18/12/2026 | 2.3 | **44/44 réussis** (boutique 34 dont PRIX-01 + personnalisation 10) | `npm run e2e` 5 réussis ; unitaires 42/42 ; promotion visible ou retirée en 0,4 à 0,7 s |
 | 18/12/2026 | 2.2 | **43/43 réussis** (boutique 33 dont SUIVI et CONT + personnalisation 10) | Tests unitaires backend 42/42 |
 | 18/12/2026 | 2.1 | **40/40 réussis** (boutique 30 dont SUIVI-01 à 04 + personnalisation 10) | `npm run e2e` : 5 réussis, 5 sautés (doublons iPhone prévus) ; tests unitaires backend 40/40 |

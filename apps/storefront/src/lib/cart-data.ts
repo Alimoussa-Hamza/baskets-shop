@@ -22,9 +22,10 @@ export type Cart = {
   shipping_address?: Address | null
   removed?: string[] // articles retirés du panier car plus en vente (produit dépublié depuis l'ajout)
 }
-export type OrderLine = { id: string; title: string; variant_title?: string | null; quantity: number; total: number; product?: { metadata?: Record<string, unknown> | null } | null; metadata?: Record<string, unknown> | null }
+export type OrderLine = { id: string; title: string; variant_title?: string | null; variant_sku?: string | null; unit_price?: number; quantity: number; total: number; product?: { metadata?: Record<string, unknown> | null } | null; metadata?: Record<string, unknown> | null }
 export type Order = {
   id: string; display_id: number; email: string; total: number; tax_total: number; shipping_total: number
+  item_total?: number; discount_total?: number
   items: OrderLine[]; shipping_address?: Address | null
   shipping_methods?: { name: string; amount: number }[]
 }
@@ -63,7 +64,7 @@ export async function getLastOrder(): Promise<Order | null> {
   if (!id) return null
   try {
     const { order } = await medusa<{ order: Order }>(
-      `/store/orders/${id}?fields=id,display_id,email,total,tax_total,shipping_total,*items,*items.product,*shipping_address,*shipping_methods`,
+      `/store/orders/${id}?fields=id,display_id,email,total,tax_total,shipping_total,item_total,discount_total,*items,*items.product,*shipping_address,*shipping_methods`,
       { cache: "no-store" },
     )
     return order

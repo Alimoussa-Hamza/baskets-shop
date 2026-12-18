@@ -81,4 +81,4 @@ En ligne (`NODE_ENV=production`), backend (`src/lib/env-guards.ts`, testé) et b
 
 ## Avant la vraie production (plus tard)
 
-Compte Stripe **dédié** et clés **live**, domaine définitif, `STAGING_PASSWORD` vide, sauvegardes Postgres **testées** (restauration), surveillance, SPF/DKIM/DMARC du domaine d'envoi, pages légales relues. Voir le document de suivi.
+Compte Stripe **dédié** et clés **live**, domaine définitif, `STAGING_PASSWORD` vide, sauvegardes Postgres **testées** (restauration), surveillance, SPF/DKIM/DMARC du domaine d'envoi, pages légales relues. Matomo : instance hébergée en UE, site créé avec la devise **EUR** et l'e-commerce activé, anonymisation des IP laissée active, puis `NEXT_PUBLIC_MATOMO_URL` et `NEXT_PUBLIC_MATOMO_SITE_ID` côté boutique. Voir le document de suivi.
