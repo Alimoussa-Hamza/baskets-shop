@@ -4,6 +4,8 @@ import { useEffect, useId, useState, useTransition, type ReactNode } from "react
 import { useRouter } from "next/navigation"
 import { addPersonalizedToCart, addToCart } from "@/lib/cart-actions"
 import { trackAddToCart } from "@/lib/analytics"
+import type { ReviewSummary } from "@/lib/reviews"
+import { Stars, ratingLabel } from "./stars"
 import { eur, discountPct } from "@/lib/catalog"
 import { FONTS, MOTIFS, NAME_MAX, NOTE_MAX, embroiderable, fabricOf, nameError, noteError, type PersonalizationConfig } from "@/lib/personalization"
 import { CraftArt, artKindOf } from "./craft-art"
@@ -14,9 +16,9 @@ export type MadeVariant = { id: string; color: string; price: number; compareAt:
 
 // Fiche d'un article fabriqué à la commande : aperçu (gauche) et choix (droite) partagent le même état.
 // Sans configuration de personnalisation (ex. lingettes), seul le coloris se choisit.
-export function MadeToOrderProduct({ title, subtitle, handle, variants, config, delivery, freeShippingFrom, children }: {
+export function MadeToOrderProduct({ title, subtitle, handle, variants, config, delivery, freeShippingFrom, rating, children }: {
   title: string; subtitle?: string | null; handle: string; variants: MadeVariant[]; config: PersonalizationConfig | null
-  delivery: string; freeShippingFrom: number; children?: ReactNode
+  delivery: string; freeShippingFrom: number; rating?: ReviewSummary | null; children?: ReactNode
 }) {
   const router = useRouter()
   const ids = useId()
@@ -83,6 +85,10 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
       <div>
         {subtitle && <p className="text-muted">{subtitle}</p>}
         <h1 className="mt-2 text-[2.2rem] leading-[1.1] md:text-[2.6rem]">{title}</h1>
+        {rating && (
+          <a href="#avis" className="mt-2 inline-flex items-center gap-2 text-sm hover:text-accent">
+            <Stars value={rating.average} /><span>{ratingLabel(rating.average)} · {rating.count} avis</span>
+          </a>)}
         {variant?.compareAt ? (
           <div className="mt-4">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

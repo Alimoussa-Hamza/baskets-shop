@@ -15,7 +15,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-3 | Prix barré sur la fiche produit | Conversion | P1 | 2 | Dev | Terminé |
 | SLZ-4 | Mesure d'audience Matomo avec consentement | Mesure | P1 | 3 | Dev | Terminé |
 | SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | Terminé (mentions vendeur : SLZ-13) |
-| SLZ-6 | Avis clients vérifiés | Conversion | P2 | 8 | Dev | À faire |
+| SLZ-6 | Avis clients vérifiés | Conversion | P2 | 8 | Dev | Terminé |
 | SLZ-7 | Relance du panier abandonné | Conversion | P2 | 5 | Dev | À faire |
 | SLZ-8 | Apple Pay et Google Pay | Paiement | P2 | 1 | Dev + Toi | Bloqué (domaine) |
 | SLZ-9 | Hébergement, domaine, https | Mise en ligne | P1 | 5 | Dev + Toi | Bloqué (choix hébergeur, achat domaine) |
@@ -97,10 +97,10 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 ### SLZ-6 – Avis clients vérifiés
 
 **Tâches :**
-- [ ] SLZ-6.1 Backend : invitation à noter 10 jours après l'expédition (lien signé, à usage unique par article).
-- [ ] SLZ-6.2 Boutique : page de dépôt d'avis ; affichage sur la fiche (moyenne, nombre, liste, date) ; données structurées.
-- [ ] SLZ-6.3 Admin : file de modération (publier, refuser avec motif).
-- [ ] SLZ-6.4 Page « Comment nous contrôlons les avis » ; tests AVIS-01 à AVIS-04.
+- [x] SLZ-6.1 Backend : invitation à noter 10 jours après l'expédition (lien signé, à usage unique par article).
+- [x] SLZ-6.2 Boutique : page de dépôt d'avis ; affichage sur la fiche (moyenne, nombre, liste, date) ; données structurées.
+- [x] SLZ-6.3 Admin : file de modération (publier, refuser avec motif).
+- [x] SLZ-6.4 Page « Comment nous contrôlons les avis » ; tests AVIS-01 à AVIS-04.
 
 ### SLZ-7 – Relance du panier abandonné
 
@@ -139,6 +139,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-6 | Terminé : recette 41/41 dans le cahier (AVIS-01 à 04 par l'écran admin), unitaires 52/52 ; tâche quotidienne vérifiée (11 j invité, 5 j non, pas de relance) |
 | 18/12/2026 | SLZ-5 | Terminé : recette 50/50 (FACT-01 à 03), unitaires 49/49, émissions simultanées sans trou ni doublon ; secret de webhook Stripe local resynchronisé avec le relais |
 | 18/12/2026 | SLZ-4 | Terminé : MES-01 à 03 + vérification dans Matomo ; page Cookies avec inventaire réel |
 | 18/12/2026 | SLZ-3 | Terminé : recette 44/44 (PRIX-01), e2e 5/5 ; port 8001 (ancienne boutique NELOMA) retiré de la configuration |

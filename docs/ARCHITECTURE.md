@@ -173,6 +173,11 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 - Vendeur : `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS` (lignes séparées par « | »), `INVOICE_SELLER_SIRET`, `INVOICE_SELLER_VAT` (« franchise » → mention art. 293 B du CGI, ou n° FR…). Exigés en production (`env-guards`) ; sinon « [à compléter] » est **figé** dans la facture émise.
 - Facturation électronique B2B (2026-2027) : non concernée tant que la boutique vend à des particuliers ; à revoir si des ventes aux entreprises apparaissent.
 
+**Avis clients (SLZ-6, 18/12/2026)** : module `review` (un avis par produit et par commande, statut à relire / publié / refusé, motif de refus obligatoire).
+- Invitation : tâche `jobs/review-invitations.ts` (9 h UTC), commandes dont tous les colis sont partis depuis 10 jours, une seule fois (`metadata.review_invited_at`) ; ou bouton de l'encart « Avis client » de la fiche commande. Lien `/avis?t=` signé HMAC (`REVIEW_TOKEN_SECRET`, à défaut `COOKIE_SECRET`), valable 90 jours, transmis au backend dans le corps des requêtes (pas dans les journaux).
+- Routes : `POST /store/review-invitation`, `POST /store/reviews` (10/min/IP), `GET /store/products/:id/reviews` (avis publiés et moyenne, jamais l'e-mail ni la commande) ; admin `GET /admin/reviews`, `POST /admin/reviews/:id` (publier / refuser avec motif, cache boutique vidé), `POST /admin/orders/:id/review-invitation`. Écran admin « Avis clients ».
+- Boutique : section `#avis` de la fiche (moyenne, avis datés, « Achat vérifié »), note sous le titre, AggregateRating ; page `/avis-clients` (charte : contrôle, délai, motifs de refus, aucune contrepartie — art. L111-7-2 et D111-17 du Code de la consommation).
+
 Reste de l'étape 4 : WCAG 2.1 AA (focus visible et lien d'évitement déjà posés), facturation électronique selon le calendrier 2026-2027 (**à vérifier sur impots.gouv.fr**, dépend du statut juridique).
 
 ## 11. Écarts et risques

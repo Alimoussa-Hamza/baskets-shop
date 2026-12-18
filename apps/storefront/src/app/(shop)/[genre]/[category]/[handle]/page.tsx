@@ -12,6 +12,8 @@ import { pageMeta } from "@/lib/seo"
 import { BRAND } from "@/lib/brand"
 import { readConfig } from "@/lib/personalization"
 import { MadeToOrderProduct, type MadeVariant } from "@/components/made-to-order-product"
+import { ProductReviews } from "@/components/product-reviews"
+import { getReviews } from "@/lib/reviews"
 
 export const revalidate = 300
 
@@ -59,13 +61,15 @@ async function ArticlePage({ p, genre, category, catLabel, canonical }: MP) {
   })
   const text = (k: string) => (typeof p.metadata?.[k] === "string" && (p.metadata[k] as string).trim() ? (p.metadata[k] as string) : null)
   const delivery = deliveryDays(p.metadata)
-  const others = (await listProducts()).filter((o) => o.id !== p.id).slice(0, 4)
+  const [all, reviews] = await Promise.all([listProducts(), getReviews(p.id)])
+  const others = all.filter((o) => o.id !== p.id).slice(0, 4)
   const detail = "border-t border-line py-4"
   return (
     <>
       <JsonLd data={productJsonLd({
         name: p.title, description: p.description ?? p.title, images: (p.images ?? []).map((i) => i.url), brand: BRAND.name, sku: p.variants?.[0]?.sku ?? p.id,
         priceEur: minPrice(p), inStock: variants.length > 0, url: `${SITE_URL}${canonical}`,
+        rating: reviews.summary ? { value: reviews.summary.average, count: reviews.summary.count } : undefined,
       })} />
       <JsonLd data={breadcrumbJsonLd([
         { name: "Accueil", url: SITE_URL }, { name: g.label, url: `${SITE_URL}/${genre}` },
@@ -76,7 +80,7 @@ async function ArticlePage({ p, genre, category, catLabel, canonical }: MP) {
         <Link href={`/${genre}/${category}`} className="hover:text-accent">{catLabel}</Link> <span aria-hidden="true">›</span> <span className="text-ink">{p.title}</span>
       </nav>
 
-      <MadeToOrderProduct title={p.title} subtitle={p.subtitle} handle={p.handle} variants={variants} config={config} delivery={delivery} freeShippingFrom={FREE_SHIPPING_THRESHOLD}>
+      <MadeToOrderProduct rating={reviews.summary} title={p.title} subtitle={p.subtitle} handle={p.handle} variants={variants} config={config} delivery={delivery} freeShippingFrom={FREE_SHIPPING_THRESHOLD}>
         <div className="mt-8 text-sm">
           <details open className={detail}><summary className="cursor-pointer font-medium">Description</summary>
             <p className="mt-3 text-muted">{p.description ?? "Description à rédiger."}</p></details>
@@ -106,6 +110,8 @@ async function ArticlePage({ p, genre, category, catLabel, canonical }: MP) {
           <p className="pt-4 text-sm text-muted">Une question sur cet article ? <Link href="/contact?sujet=avant_achat" className="link">Écrivez-nous</Link></p>
         </div>
       </MadeToOrderProduct>
+
+      <ProductReviews summary={reviews.summary} reviews={reviews.reviews} />
 
       {others.length > 0 && (
         <section aria-labelledby="similaires" className="mt-20">

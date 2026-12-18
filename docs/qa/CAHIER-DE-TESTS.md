@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.5 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.6 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -19,7 +19,7 @@ Prérequis :
 - **Paiement de test** : `NEXT_PUBLIC_TEST_PAYMENT=1` côté boutique ; pour `npm run e2e`, relais `stripe listen` ouvert.
 - **E-mails** : Mailpit (`http://localhost:8025`).
 - **Cas marqués « admin »** : variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` (comptes locaux uniquement).
-- **Limites anti-abus** du backend (10 rétractations, 10 suivis de commande, 5 messages de contact, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
+- **Limites anti-abus** du backend (10 rétractations, 10 suivis de commande, 5 messages de contact, 5 renvois de facture, 10 actions sur les avis, 30 ajouts personnalisés par minute et par adresse IP) : attendre une minute entre deux suites lancées coup sur coup.
 
 Les tests créent de vraies commandes dans la base **locale**. Ne jamais les pointer vers la production.
 
@@ -87,6 +87,10 @@ La fiche personnalisable (coffret) est couverte par la section 8.
 | FACT-02 | Renvoi de la facture | Suivi de la commande, « Recevoir ma facture par e-mail » | « Facture envoyée… » ; e-mail « Votre facture SZ-… (commande n° …) » à l'adresse de la commande, même numéro | P1 |
 | FACT-03 | Facture dans l'admin (admin) | Fiche commande, encart Facture | PDF téléchargé, même numéro | P2 |
 | SUIVI-03 | Expédition (admin) | Saisir un n° Colissimo sur la commande atelier, rouvrir le suivi | « Expédiée », « Colissimo : n° », lien vers laposte.fr ; e-mail « est en route » avec le lien `/suivi?commande=` | P1 |
+| AVIS-01 | Invitation et dépôt (admin, SLZ-6) | Fiche commande : « Envoyer l'invitation maintenant » ; ouvrir le lien de l'e-mail ; publier sans note, puis 4 étoiles et un texte | Lien reçu, nom proposé « Camille R. » ; note exigée ; « Merci ! Votre avis est bien reçu » ; rien sur la fiche avant relecture | P1 |
+| AVIS-02 | Refus motivé (admin) | Admin « Avis clients » : refuser sans motif, puis avec « Sans rapport… » | Bouton Refuser inactif sans motif ; avis dans « Refusés » avec le motif ; absent de la fiche | P1 (DGCCRF) |
+| AVIS-03 | Publication (admin) | « Publier » depuis Refusés | Sur la fiche : avis daté, « Achat vérifié », note en étoiles, note moyenne sous le titre (lien #avis), AggregateRating dans les données structurées | P1 |
+| AVIS-04 | Lien réutilisé ou falsifié, charte | Rouvrir le lien ; lien modifié ; lien « Comment nous contrôlons les avis » | « Avis bien reçu » (pas de second avis) ; « Ce lien n'est plus valable » ; charte affichée | P2 |
 | SUIVI-04 | Petit écran | Suivi à 360 px de large | Lisible, frise verticale, aucun débordement horizontal | P1 |
 
 ## 5 ter. Contact (SLZ-2)
@@ -153,6 +157,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.6 | **54/54 réussis** (boutique 41 dont AVIS-01 à 04 + personnalisation 10 + mesure 3) | e2e 5/5 ; unitaires 52/52 ; un passage précédent : 1 échec non reproduit (limites anti-abus sollicitées juste avant) |
 | 18/12/2026 | 2.5 | **50/50 réussis** (boutique 37 dont FACT-01 à 03 + personnalisation 10 + mesure 3) | e2e 5/5, webhooks Stripe signés sans erreur ; unitaires 49/49 ; 8 émissions simultanées : numéros 1 à 9 sans trou ni doublon |
 | 18/12/2026 | 2.4 | **47/47 réussis** (boutique 34 + personnalisation 10 + mesure 3, vérifiée dans Matomo) | e2e 5/5 |
 | 18/12/2026 | 2.3 | **44/44 réussis** (boutique 34 dont PRIX-01 + personnalisation 10) | `npm run e2e` 5 réussis ; unitaires 42/42 ; promotion visible ou retirée en 0,4 à 0,7 s |

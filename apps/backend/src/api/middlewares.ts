@@ -20,6 +20,7 @@ const limitWith = (limiter: Limiter) => (req: MedusaRequest, res: MedusaResponse
 const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute / IP sur les formulaires publics
 const trackRateLimit = limitWith(createLimiter(10, 60_000)) // suivi de commande : compteur séparé de la rétractation
 const invoiceRateLimit = limitWith(createLimiter(5, 60_000)) // renvoi de facture par e-mail
+const reviewRateLimit = limitWith(createLimiter(10, 60_000)) // avis : lien d'invitation et dépôt
 const contactRateLimit = limitWith(createLimiter(5, 60_000)) // formulaire de contact
 const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
 
@@ -71,6 +72,17 @@ export const ContactSchema = z.object({
   message: clean(2000, 10),
   website: z.string().max(200).optional(), // champ piège invisible
 })
+
+export const ReviewInvitationSchema = z.object({ token: z.string().min(20).max(300) })
+export const CreateReviewSchema = z.object({
+  token: z.string().min(20).max(300),
+  product_id: z.string().max(64),
+  rating: z.number().int().min(1).max(5),
+  title: z.string().max(200).nullish(),
+  body: z.string().max(4000),
+  author_name: z.string().max(200),
+})
+export const ModerateReviewSchema = z.object({ action: z.enum(["approve", "reject"]), reason: z.string().max(40).optional() })
 
 export const OrderStatusSchema = z.object({
   order_display_id: z.number().int().positive(),
@@ -145,6 +157,9 @@ export default defineMiddlewares({
     { matcher: "/admin/products/:id/supplier", method: "POST", middlewares: [validateAndTransformBody(ProductSupplierSchema)] },
     { matcher: "/admin/cj/products/:pid/import", method: "POST", middlewares: [validateAndTransformBody(CjImportSchema)] },
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
+    { matcher: "/store/review-invitation", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(ReviewInvitationSchema)] },
+    { matcher: "/store/reviews", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(CreateReviewSchema)] },
+    { matcher: "/admin/reviews/:id", method: "POST", middlewares: [validateAndTransformBody(ModerateReviewSchema)] },
     { matcher: "/store/order-invoice", method: "POST", middlewares: [invoiceRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/contact", method: "POST", middlewares: [contactRateLimit, validateAndTransformBody(ContactSchema)] },
     { matcher: "/store/order-status", method: "POST", middlewares: [trackRateLimit, validateAndTransformBody(OrderStatusSchema)] },

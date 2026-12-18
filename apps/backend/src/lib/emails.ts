@@ -219,3 +219,24 @@ export function invoiceMail(d: { number: string; orderDisplayId: number; shop?: 
 <p>Vous trouverez ci-joint la facture <strong>${esc(d.number)}</strong> de votre commande n° ${esc(d.orderDisplayId)}.</p>`, d.shop)
   return { subject, html, text }
 }
+
+// ---------- Invitation à donner son avis (SLZ-6) : une seule fois par commande, lien personnel
+export function reviewInvitation(d: { orderDisplayId: number; url: string; products: string[]; shop?: Shop }): Mail {
+  const shop = d.shop ?? DEFAULT_SHOP
+  const subject = `Votre avis sur votre commande n° ${d.orderDisplayId}`
+  const text = [
+    `Bonjour,`, ``,
+    `Votre colis est arrivé il y a quelques jours. Qu'en avez-vous pensé ?`,
+    `Votre avis aide d'autres parents et proches à choisir. Il est relu avant publication, avec la mention « achat vérifié ».`, ``,
+    ...d.products.map((p) => `- ${p}`), ``,
+    `Donner mon avis : ${d.url}`, ``,
+    `Ce lien vous est personnel et reste valable 90 jours. Vous ne recevrez pas de relance.`, ``, shop.name,
+  ].join("\n")
+  const html = wrap(`Qu'avez-vous pensé de votre commande ?`, `
+<p>Bonjour,</p>
+<p>Votre colis est arrivé il y a quelques jours. Votre avis aide d'autres parents et proches à choisir. Il est relu avant publication, avec la mention « achat vérifié ».</p>
+<ul>${d.products.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+<p style="margin:24px 0"><a href="${esc(d.url)}" style="display:inline-block;background:${shop.color};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Donner mon avis</a></p>
+<p style="font-size:13px;color:#555">Ce lien vous est personnel et reste valable 90 jours. Vous ne recevrez pas de relance.</p>`, shop)
+  return { subject, html, text }
+}

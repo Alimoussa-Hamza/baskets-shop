@@ -25,6 +25,7 @@ export function Footer() {
             <li><Link href="/suivi" className="hover:text-accent">Suivre ma commande</Link></li>
             <li><Link href="/contact" className="hover:text-accent">Nous écrire</Link></li>
             <li><Link href="/livraison-et-retours" className="hover:text-accent">Livraison et retours</Link></li>
+            <li><Link href="/avis-clients" className="hover:text-accent">Avis clients : notre charte</Link></li>
             {/* Obligation : fonctionnalité de rétractation visible en permanence, sans compte */}
             <li><Link href="/retractation" className="link font-medium">Renoncer au contrat ici (rétractation)</Link></li>
           </ul></nav>

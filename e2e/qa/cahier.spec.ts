@@ -294,6 +294,88 @@ test("SUIVI-03 Expédition saisie dans l'admin : n° de suivi, lien transporteur
   expect(await mailText(email, /est en route/)).toContain(`/suivi?commande=${orderNo}`)
 })
 
+// ---------- Avis clients (SLZ-6) : invitation depuis l'admin, dépôt, modération, affichage
+let adminPage: Page | null = null, adminCtx: BrowserContext | null = null, reviewLink = ""
+const reviewStamp = `Avis recette ${Date.now()}`
+test.afterAll(async () => { await adminCtx?.close() })
+
+test("AVIS-01 Invitation depuis la fiche commande, dépôt de l'avis par le lien reçu (admin)", async ({ browser }, info) => {
+  const token = await adminToken()
+  test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
+  const { orders } = await admin(token!, "/admin/orders?fields=id,display_id&order=-created_at&limit=20")
+  const order = (orders as { id: string; display_id: number }[]).find((o) => String(o.display_id) === orderNo)
+  const adm = await newShopper(browser, { viewport: { width: 1440, height: 900 } }, info.project.outputDir + "/videos-admin", BACKEND)
+  adminCtx = adm.ctx; adminPage = adm.page
+  const a = adm.page
+  await a.goto("/app")
+  await type(a, a.locator("input[name=email]"), process.env.ADMIN_EMAIL!)
+  await type(a, a.locator("input[name=password]"), process.env.ADMIN_PASSWORD!)
+  await click(a, a.getByRole("button", { name: /continue|continuer/i }))
+  await a.waitForURL(/\/app\/orders/)
+  await a.goto(`/app/orders/${order!.id}`)
+  await expect(a.getByRole("heading", { name: "Avis client" })).toBeVisible({ timeout: 60_000 })
+  await click(a, a.getByRole("button", { name: /Envoyer l'invitation maintenant|Renvoyer l'invitation/ }))
+  await expect(a.getByText("Invitation envoyée au client")).toBeVisible()
+
+  reviewLink = (await mailText(email, /Votre avis sur votre commande/)).match(/https?:\/\/\S+\/avis\?t=\S+/)?.[0] ?? ""
+  expect(reviewLink, "lien personnel dans l'e-mail").not.toBe("")
+  await page.goto(reviewLink)
+  const form = page.getByRole("region", { name: "Lot de 2 lingettes lavables en coton" })
+  await expect(form.getByLabel("Nom affiché")).toHaveValue("Camille R.")
+  await click(page, form.getByRole("button", { name: "Publier mon avis" }))
+  await expect(form.getByRole("alert")).toHaveText("Choisissez une note de 1 à 5 étoiles.")
+  await click(page, form.locator("label", { has: page.getByRole("radio", { name: /^4 sur 5/ }) })) // clic sur la 4e étoile
+  await expect(form.getByRole("radio", { name: /^4 sur 5/ })).toBeChecked()
+  await type(page, form.getByLabel("Votre avis"), `Douces et bien finies. ${reviewStamp}`)
+  await click(page, form.getByRole("button", { name: "Publier mon avis" }))
+  await expect(form.getByRole("status")).toContainText("Merci ! Votre avis est bien reçu")
+  await page.goto(WIPES)
+  await expect(page.locator("main")).not.toContainText(reviewStamp) // pas publié avant relecture
+})
+
+test("AVIS-02 Modération : refus seulement avec un motif de la charte (admin)", async () => {
+  test.skip(!adminPage, "dépend d'AVIS-01")
+  const a = adminPage!
+  await a.goto("/app/avis")
+  const card = a.locator("div.flex.flex-col.gap-y-3").filter({ hasText: reviewStamp })
+  await expect(card).toBeVisible({ timeout: 60_000 })
+  await expect(card.getByRole("button", { name: "Refuser" })).toBeDisabled()
+  await click(a, card.getByRole("combobox"))
+  await click(a, a.getByRole("option", { name: "Sans rapport avec le produit ou la commande" }))
+  await click(a, card.getByRole("button", { name: "Refuser" }))
+  await expect(a.getByText("Avis refusé")).toBeVisible()
+  await click(a, a.getByRole("tab", { name: "Refusés" }))
+  await expect(a.locator("div.flex.flex-col.gap-y-3").filter({ hasText: reviewStamp })).toContainText("Refusé : Sans rapport")
+  await page.goto(WIPES)
+  await expect(page.locator("main")).not.toContainText(reviewStamp)
+})
+
+test("AVIS-03 Publication : avis daté, achat vérifié, note en tête de fiche et pour Google (admin)", async () => {
+  test.skip(!adminPage, "dépend d'AVIS-01")
+  const a = adminPage!
+  await click(a, a.locator("div.flex.flex-col.gap-y-3").filter({ hasText: reviewStamp }).getByRole("button", { name: "Publier" }))
+  await expect(a.getByText("Avis publié")).toBeVisible()
+  await expect.poll(async () => { await page.goto(WIPES); return page.locator("#avis").getByText(reviewStamp).isVisible() }, { timeout: 10_000 }).toBe(true)
+  const item = page.locator("#avis li").filter({ hasText: reviewStamp })
+  await expect(item).toContainText("Camille R. · Achat vérifié · avis du")
+  await expect(item.getByRole("img", { name: "Note : 4 sur 5" })).toBeVisible()
+  await expect(page.locator("main").getByRole("link", { name: /avis$/ }).first()).toHaveAttribute("href", "#avis")
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents()
+  expect(ld.some((t) => t.includes('"AggregateRating"')), "note moyenne dans les données structurées").toBe(true)
+})
+
+test("AVIS-04 Lien déjà utilisé, lien falsifié, charte accessible", async () => {
+  test.skip(!reviewLink, "dépend d'AVIS-01")
+  await page.goto(reviewLink)
+  await expect(page.getByRole("region", { name: "Lot de 2 lingettes lavables en coton" }).getByRole("status")).toContainText("Merci ! Votre avis est bien reçu")
+  await page.goto(reviewLink.replace(/.{4}$/, "AAAA"))
+  await expect(page.locator("main").getByRole("alert")).toContainText("Ce lien n'est plus valable")
+  await page.goto(WIPES)
+  await click(page, page.getByRole("link", { name: "Comment nous contrôlons les avis" }))
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment nous contrôlons les avis")
+  await expect(page.locator("main")).toContainText("n'est jamais refusé à cause de sa note")
+})
+
 test("SUIVI-04 Suivi sur petit écran (360 px) : lisible, sans débordement", async ({ browser }, info) => {
   const m = await newShopper(browser, { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, info.outputDir + "/video-360")
   try {
