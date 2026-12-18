@@ -169,6 +169,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.7 | **59/59 réussis** après SLZ-14 (retrait CJ) | e2e 5/5 ; unitaires 52/52 (tests du catalogue CJ retirés) ; FACT-03 : recherche de la commande fiabilisée |
 | 18/12/2026 | 2.7 | **59/59 réussis** (boutique 41 + personnalisation 10 + mesure 3 + relance 5) | e2e 5/5 ; unitaires 58/58 |
 | 18/12/2026 | 2.6 | **54/54 réussis** (boutique 41 dont AVIS-01 à 04 + personnalisation 10 + mesure 3) | e2e 5/5 ; unitaires 52/52 ; un passage précédent : 1 échec non reproduit (limites anti-abus sollicitées juste avant) |
 | 18/12/2026 | 2.5 | **50/50 réussis** (boutique 37 dont FACT-01 à 03 + personnalisation 10 + mesure 3) | e2e 5/5, webhooks Stripe signés sans erreur ; unitaires 49/49 ; 8 émissions simultanées : numéros 1 à 9 sans trou ni doublon |

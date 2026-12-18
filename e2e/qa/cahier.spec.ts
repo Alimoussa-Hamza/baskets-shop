@@ -270,7 +270,7 @@ test("FACT-02 Renvoi depuis le suivi : même numéro, envoyé à l'e-mail de la 
 test("FACT-03 Admin : facture de la commande en PDF, numéro inchangé (admin)", async () => {
   const token = await adminToken()
   test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
-  const { orders } = await admin(token!, `/admin/orders?q=${orderNo}&fields=id,display_id`)
+  const { orders } = await admin(token!, "/admin/orders?fields=id,display_id&order=-created_at&limit=20") // la recherche q= renvoie aussi 1290, 2900…
   const o = orders.find((x: { display_id: number }) => String(x.display_id) === orderNo)
   const r = await fetch(`${BACKEND}/admin/orders/${o.id}/invoice?download=1`, { headers: { Authorization: `Bearer ${token}` } })
   expect(r.headers.get("content-type")).toBe("application/pdf")

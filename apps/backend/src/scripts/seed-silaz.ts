@@ -2,6 +2,10 @@ import type { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import {
   createApiKeysWorkflow,
+  createRegionsWorkflow,
+  createShippingProfilesWorkflow,
+  createTaxRegionsWorkflow,
+  updateStoresWorkflow,
   createProductCategoriesWorkflow,
   createProductsWorkflow,
   createShippingOptionsWorkflow,
@@ -19,7 +23,7 @@ import type SupplierModuleService from "../modules/supplier/service"
 // Prix validés le 11/12/2026 (coffret 59,90 €, livraison offerte dès 70 €) ; DÉLAIS ET COMPOSITION PROVISOIRES,
 // à remplacer par ceux de l'atelier retenu. Idempotent (relancer remet les prix à jour). Usage :
 //   npx medusa exec ./src/scripts/seed-silaz.ts
-// Prérequis : seed-demo (région France). Refuse de tourner en production.
+// Autonome sur une base neuve (région France, TVA, prix TTC, profil de livraison). Refuse de tourner en production.
 
 const CHANNEL = "SILAZ"
 const LOCATION = "Atelier SILAZ (France)"
@@ -84,10 +88,40 @@ export default async function seedSilaz({ container }: ExecArgs) {
   const created = found ?? await salesChannels.createSalesChannels({ name: CHANNEL })
   const channel = await salesChannels.updateSalesChannels(created.id, { name: CHANNEL, description: "Cadeaux de naissance brodés au prénom", metadata: meta })
 
+  // --- Socle (base neuve comprise) : euro, canal SILAZ par défaut (un produit créé dans l'admin y est rattaché),
+  // région France avec ses moyens de paiement, TVA 20 %, prix affichés TTC, profil de livraison.
+  const [store] = await container.resolve(Modules.STORE).listStores()
+  await updateStoresWorkflow(container).run({
+    input: { selector: { id: store.id }, update: { supported_currencies: [{ currency_code: "eur", is_default: true }], default_sales_channel_id: channel.id } },
+  })
+  const { data: existingRegions } = await query.graph({ entity: "region", fields: ["id"], filters: { name: "France" } })
+  let regionId = existingRegions[0]?.id as string | undefined
+  if (!regionId) {
+    // Stripe seulement si ses clés sont configurées (sinon le fournisseur n'est pas chargé)
+    const { result } = await createRegionsWorkflow(container).run({
+      input: { regions: [{ name: "France", currency_code: "eur", countries: ["fr"], payment_providers: ["pp_system_default", ...(process.env.STRIPE_API_KEY ? ["pp_stripe_stripe"] : [])] }] },
+    })
+    regionId = result[0].id
+  }
+  // TVA : 20 % tant que le régime n'est pas tranché (en franchise art. 293 B, mettre le taux à 0 : ticket SLZ-13)
+  if (!(await container.resolve(Modules.TAX).listTaxRegions({ country_code: "fr" })).length) {
+    await createTaxRegionsWorkflow(container).run({ input: [{ country_code: "fr", provider_id: "tp_system", default_tax_rate: { rate: 20, code: "TVA20", name: "TVA 20 %" } }] })
+  }
+  // Prix TTC sur la devise ET sur la région (Medusa crée une préférence « hors taxe » liée à la région, qui
+  // l'emporte sinon pour la livraison : 5,90 € devenait 7,08 €)
+  const pricing = container.resolve(Modules.PRICING)
+  for (const [attribute, value] of [["currency_code", "eur"], ["region_id", regionId]] as const) {
+    const prefs = await pricing.listPricePreferences({ attribute, value })
+    if (prefs.length) await pricing.updatePricePreferences(prefs[0].id, { is_tax_inclusive: true })
+    else await pricing.createPricePreferences({ attribute, value, is_tax_inclusive: true })
+  }
+  if (!(await fulfillment.listShippingProfiles({ type: "default" })).length) {
+    await createShippingProfilesWorkflow(container).run({ input: { data: [{ name: "Profil par défaut", type: "default" }] } })
+  }
+
   // --- Livraison : dépôt « atelier » propre à la boutique, avec ses tarifs (offerte dès 70 €) ; le canal est
   // détaché de tout autre dépôt pour ne voir que ces tarifs.
-  const { data: regions } = await query.graph({ entity: "region", fields: ["id"], filters: { name: "France" } })
-  if (!regions[0]) throw new Error("Région France introuvable : lancer d'abord seed-demo")
+  const regions = [{ id: regionId }]
   const { data: allLocs } = await query.graph({ entity: "stock_location", fields: ["id", "name", "sales_channels.id"] })
   for (const l of allLocs.filter((l) => l.name !== LOCATION && (l.sales_channels ?? []).some((c) => c?.id === channel.id))) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: l.id, remove: [channel.id] } })
@@ -179,7 +213,7 @@ export default async function seedSilaz({ container }: ExecArgs) {
   const svc: SupplierModuleService = container.resolve(SUPPLIER_MODULE)
   const name = "Atelier de broderie (provisoire)"
   const supplier = (await svc.listSuppliers({ name }))[0] ?? await svc.createSuppliers({
-    name, country: "fr", email: "atelier.demo@example.com", integration: "email", lead_time_days: 4,
+    name, country: "fr", email: "atelier.demo@example.com", lead_time_days: 4,
     written_agreement_ref: "PROVISOIRE – aucun accord signé",
   })
   const { data: variants } = await query.graph({ entity: "product_variant", fields: ["id", "sku", "product.handle"], filters: { sku: { $like: "SZ-%" } } })

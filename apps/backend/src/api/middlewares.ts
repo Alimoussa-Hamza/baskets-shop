@@ -121,13 +121,9 @@ const SupplierFields = {
   lead_time_days: z.number().int().min(0).max(90),
   ships_from_eu: z.boolean(),
   written_agreement_ref: z.string().trim().max(200).nullish(),
-  integration: z.enum(["email", "cj"]),
-  logistic_name: z.string().trim().max(100).nullish(),
   active: z.boolean(),
 }
-// CJ exige un transporteur ; sans lui la transmission échouerait à chaque commande.
-const needsCarrier = (v: { integration?: string; logistic_name?: string | null }) => v.integration !== "cj" || !!v.logistic_name
-export const CreateSupplierSchema = z.object(SupplierFields).refine(needsCarrier, { message: "Transporteur CJ obligatoire", path: ["logistic_name"] })
+export const CreateSupplierSchema = z.object(SupplierFields)
 export const UpdateSupplierSchema = z.object(SupplierFields).partial()
 
 export const ProductSupplierSchema = z.object({
@@ -137,12 +133,6 @@ export const ProductSupplierSchema = z.object({
     supplier_sku: z.string().trim().max(64).nullish(),
     supplier_cost_cents: z.number().int().min(0).max(10_000_000).nullish(),
   })).max(500),
-})
-
-export const CjImportSchema = z.object({
-  supplier_id: z.string().max(64),
-  category_id: z.string().max(64),
-  gender: z.enum(["female", "male"]), // genre du rayon, pour l'outil d'import CJ
 })
 
 // Bandeau d'offre (Black Friday, Noël…) : lien interne uniquement, date de fin facultative
@@ -159,7 +149,6 @@ export default defineMiddlewares({
     { matcher: "/admin/suppliers", method: "POST", middlewares: [validateAndTransformBody(CreateSupplierSchema)] },
     { matcher: "/admin/suppliers/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateSupplierSchema)] },
     { matcher: "/admin/products/:id/supplier", method: "POST", middlewares: [validateAndTransformBody(ProductSupplierSchema)] },
-    { matcher: "/admin/cj/products/:pid/import", method: "POST", middlewares: [validateAndTransformBody(CjImportSchema)] },
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
     { matcher: "/store/review-invitation", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(ReviewInvitationSchema)] },
     { matcher: "/store/reviews", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(CreateReviewSchema)] },

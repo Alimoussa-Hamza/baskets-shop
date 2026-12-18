@@ -15,7 +15,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.json({
     supplier_orders: rows.map((r) => ({
       id: r.id, status: r.status, order_id: r.order_id, order_display_id: displayIds.get(r.order_id) ?? null,
-      supplier: { id: r.supplier.id, name: r.supplier.name, integration: r.supplier.integration },
+      supplier: { id: r.supplier.id, name: r.supplier.name },
       supplier_reference: r.supplier_reference, tracking_number: r.tracking_number, carrier: r.carrier,
       cost_total_cents: r.cost_total_cents, lines: (r.lines as { lines?: unknown[] } | null)?.lines ?? [],
       last_error: r.last_error, placed_at: r.placed_at, shipped_at: r.shipped_at, created_at: r.created_at,

@@ -4,9 +4,9 @@ import { Button, Container, Heading, Input, Select, Table, Text, toast } from "@
 import { useEffect, useState } from "react"
 import { api, eurCents } from "../lib/api"
 
-// Encart « Fournisseur » de la fiche produit : fournisseur, référence et prix d'achat HT par variante, marge par paire.
+// Encart « Fournisseur » de la fiche produit : fournisseur, référence et prix d'achat HT par variante, marge par article.
 // Données rangées dans la table privée supplier_variant (route /admin/products/:id/supplier), invisible de la boutique.
-type Supplier = { id: string; name: string; integration: "email" | "cj"; active: boolean }
+type Supplier = { id: string; name: string; active: boolean }
 type Variant = { id: string; title: string; sku: string | null; prices?: { amount: number; currency_code: string }[] }
 type Sourcing = { supplier_id: string | null; variants: { variant_id: string; supplier_sku: string | null; supplier_cost_cents: number | null }[] }
 type Row = { id: string; title: string; sku: string; cost: string; priceTtc: number | null }
@@ -68,7 +68,7 @@ const ProductSupplierWidget = ({ data }: DetailWidgetProps<AdminProduct>) => {
           <Select.Trigger><Select.Value placeholder="Choisir un fournisseur" /></Select.Trigger>
           <Select.Content>
             <Select.Item value={NONE}>Aucun fournisseur</Select.Item>
-            {suppliers.filter((s) => s.active || s.id === supplierId).map((s) => <Select.Item key={s.id} value={s.id}>{s.name}{s.integration === "cj" ? " · API CJ" : " · e-mail"}</Select.Item>)}
+            {suppliers.filter((s) => s.active || s.id === supplierId).map((s) => <Select.Item key={s.id} value={s.id}>{s.name}</Select.Item>)}
           </Select.Content>
         </Select>
         {suppliers.length === 0 && <Text size="small" className="text-ui-fg-subtle mt-2">Aucun fournisseur : créez-en un dans « Fournisseurs ».</Text>}
@@ -77,9 +77,9 @@ const ProductSupplierWidget = ({ data }: DetailWidgetProps<AdminProduct>) => {
         <Table>
           <Table.Header><Table.Row>
             <Table.HeaderCell>Variante</Table.HeaderCell>
-            <Table.HeaderCell>{chosen?.integration === "cj" ? "Réf. CJ (vid)" : "Réf. fournisseur"}</Table.HeaderCell>
+            <Table.HeaderCell>Réf. fournisseur</Table.HeaderCell>
             <Table.HeaderCell>Coût de revient HT (€)</Table.HeaderCell>
-            <Table.HeaderCell>Marge / paire</Table.HeaderCell>
+            <Table.HeaderCell>Marge / article</Table.HeaderCell>
           </Table.Row></Table.Header>
           <Table.Body>
             {rows.map((r, i) => {

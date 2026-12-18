@@ -31,7 +31,6 @@ export function productionEnvProblems(env: Env): string[] {
 
   if (app === "production") {
     if (!env.STRIPE_API_KEY?.startsWith("sk_live_")) p.push("STRIPE_API_KEY doit être une clé live (sk_live_…) en production")
-    if (env.CJ_SANDBOX === "1") p.push("CJ_SANDBOX=1 interdit en production (commandes fournisseur fictives)")
     if (!env.SHOP_LEGAL_LINE) p.push("SHOP_LEGAL_LINE manquant : raison sociale, SIRET et adresse dans les e-mails")
     if (!env.SHOP_NOTIFY_EMAIL) p.push("SHOP_NOTIFY_EMAIL manquant : la boutique ne recevrait pas de copie des commandes")
     // Factures : mentions obligatoires figées à l'émission, donc à renseigner avant la 1re commande

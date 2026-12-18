@@ -35,10 +35,10 @@ test("APP_ENV obligatoire, clé live interdite en staging", () => {
   assert.match(productionEnvProblems({ ...staging, STRIPE_API_KEY: "sk_live_x" }).join(), /live interdite en staging/)
 })
 
-test("production : clé live, CJ hors sandbox, mentions et copie boutique exigées", () => {
+test("production : clé live, mentions et copie boutique exigées", () => {
   const prod = { ...staging, APP_ENV: "production" }
-  const p = productionEnvProblems({ ...prod, CJ_SANDBOX: "1" })
-  assert.equal(p.length, 8) // sk_test, CJ_SANDBOX, SHOP_LEGAL_LINE, SHOP_NOTIFY_EMAIL, 4 mentions de facture
+  const p = productionEnvProblems(prod)
+  assert.equal(p.length, 7) // sk_test, SHOP_LEGAL_LINE, SHOP_NOTIFY_EMAIL, 4 mentions de facture
   const complete = { ...prod, STRIPE_API_KEY: "sk_live_x", SHOP_LEGAL_LINE: "SILAZ, SIRET …", SHOP_NOTIFY_EMAIL: "copie@exemple.fr",
     INVOICE_SELLER_NAME: "SILAZ", INVOICE_SELLER_ADDRESS: "1 rue X | 13100 Aix", INVOICE_SELLER_SIRET: "12345678900012", INVOICE_SELLER_VAT: "franchise" }
   assert.deepEqual(productionEnvProblems(complete), [])

@@ -3,7 +3,6 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { SUPPLIER_MODULE } from "../modules/supplier"
 import type SupplierModuleService from "../modules/supplier/service"
 import { costTotalCents, groupLinesBySupplier, type OrderLine, type SupplierLine, type VariantSourcing } from "./supplier-lines"
-import { createCjOrder } from "./cj"
 import { purchaseOrder, shipmentNotice, shopOf } from "./emails"
 import { describePersonalization } from "./personalization"
 
@@ -50,7 +49,7 @@ export async function createSupplierOrdersForOrder(container: MedusaContainer, o
   return created
 }
 
-/** Transmet une commande fournisseur (API CJ ou e-mail). En cas d'échec : reste « à passer » avec l'erreur, relançable depuis l'admin. */
+/** Transmet une commande fournisseur (bon de commande par e-mail). En cas d'échec : reste « à passer » avec l'erreur, relançable depuis l'admin. */
 export async function dispatchSupplierOrder(container: MedusaContainer, spoId: string): Promise<void> {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const svc: SupplierModuleService = container.resolve(SUPPLIER_MODULE)
@@ -63,33 +62,18 @@ export async function dispatchSupplierOrder(container: MedusaContainer, spoId: s
     const lines = ((spo.lines as { lines?: SupplierLine[] } | null)?.lines ?? [])
     const name = `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim()
     const cc = (a.country_code ?? "fr").toLowerCase()
-    let reference: string | null = null
 
-    if (spo.supplier.integration === "cj") {
-      if (!spo.supplier.logistic_name) throw new Error("transporteur CJ (logistic_name) non renseigné sur le fournisseur")
-      const missing = lines.filter((l) => !l.sku)
-      if (missing.length) throw new Error(`référence CJ (supplier_sku) manquante : ${missing.map((l) => l.title).join(", ")}`)
-      const r = await createCjOrder({
-        orderNumber: spo.id, fromCountryCode: spo.supplier.country.toUpperCase(), logisticName: spo.supplier.logistic_name,
-        shipping: { name, address1: a.address_1 ?? "", address2: a.address_2, zip: a.postal_code, city: a.city ?? "", province: a.province,
-          countryCode: cc.toUpperCase(), country: COUNTRY_NAMES[cc] ?? cc.toUpperCase(), phone: a.phone, email: order.email },
-        products: lines.map((l) => ({ vid: l.sku!, quantity: l.quantity, storeLineItemId: l.line_item_id })),
-      })
-      reference = r.orderId ?? spo.id
-    } else {
-      if (!process.env.SMTP_HOST) throw new Error("SMTP non configuré : bon de commande non envoyé")
-      const mail = purchaseOrder({
-        reference: spo.id, orderDisplayId: Number(order.display_id), lines, shop: shopOf(order.sales_channel),
-        address: { name, phone: a.phone, lines: [a.address_1, a.address_2, `${a.postal_code ?? ""} ${a.city ?? ""}`.trim(), COUNTRY_NAMES[cc] ?? cc.toUpperCase()].filter((x): x is string => !!x) },
-      })
-      await container.resolve(Modules.NOTIFICATION).createNotifications({
-        to: spo.supplier.email, channel: "email", template: "supplier-purchase-order", content: mail, data: { supplier_order_id: spo.id },
-        provider_data: process.env.SHOP_NOTIFY_EMAIL ? { bcc: process.env.SHOP_NOTIFY_EMAIL } : undefined,
-      })
-      reference = spo.id
-    }
-    await svc.updateSupplierOrders({ id: spo.id, status: "placed", placed_at: new Date(), supplier_reference: reference, last_error: null })
-    logger.info(`[fournisseur] ${spo.id} transmise à ${spo.supplier.name} (${spo.supplier.integration}) pour la commande #${order.display_id}`)
+    if (!process.env.SMTP_HOST) throw new Error("SMTP non configuré : bon de commande non envoyé")
+    const mail = purchaseOrder({
+      reference: spo.id, orderDisplayId: Number(order.display_id), lines, shop: shopOf(order.sales_channel),
+      address: { name, phone: a.phone, lines: [a.address_1, a.address_2, `${a.postal_code ?? ""} ${a.city ?? ""}`.trim(), COUNTRY_NAMES[cc] ?? cc.toUpperCase()].filter((x): x is string => !!x) },
+    })
+    await container.resolve(Modules.NOTIFICATION).createNotifications({
+      to: spo.supplier.email, channel: "email", template: "supplier-purchase-order", content: mail, data: { supplier_order_id: spo.id },
+      provider_data: process.env.SHOP_NOTIFY_EMAIL ? { bcc: process.env.SHOP_NOTIFY_EMAIL } : undefined,
+    })
+    await svc.updateSupplierOrders({ id: spo.id, status: "placed", placed_at: new Date(), supplier_reference: spo.id, last_error: null })
+    logger.info(`[fournisseur] ${spo.id} transmise à ${spo.supplier.name} par e-mail pour la commande #${order.display_id}`)
   } catch (e) {
     const msg = (e as Error).message.slice(0, 500)
     await svc.updateSupplierOrders({ id: spo.id, last_error: msg })

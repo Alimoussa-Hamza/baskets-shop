@@ -46,6 +46,6 @@ npm run e2e:report                        # rapport HTML (captures et traces en 
 
 ## État
 
-Tourne en local de bout en bout (29/10/2026) : catalogue, panier, checkout avec paiement de test, e-mails (confirmation, accusé de rétractation, expédition), rétractation, connecteur fournisseur dropshipping (e-mail testé, API CJ codée mais pas encore appelée). Données de démo : `npx medusa exec ./src/scripts/seed-demo.ts` puis `./src/scripts/seed-supplier-demo.ts`. Reste notamment : Stripe réel, import du catalogue CJ, pages légales relues, déploiement. Détail dans `docs/ARCHITECTURE.md` §5 bis et §11.
+Tourne en local de bout en bout (29/10/2026) : catalogue, panier, checkout avec paiement de test, e-mails (confirmation, accusé de rétractation, expédition), rétractation, transmission des commandes à l'atelier par e-mail. Données de test : `npx medusa exec ./src/scripts/seed-silaz.ts` (base neuve comprise). Reste notamment : Stripe réel, pages légales relues, déploiement. Détail dans `docs/ARCHITECTURE.md` §5 bis et §11.
 
 Aucun secret dans git : `.env*` est ignoré, seuls les `.env.example` sont versionnés.

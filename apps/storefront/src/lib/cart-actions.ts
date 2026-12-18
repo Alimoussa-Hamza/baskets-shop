@@ -104,7 +104,7 @@ function validateContact(c: Contact): string | null {
   if (!t(c.first_name, 60) || !t(c.last_name, 60)) return "Renseignez votre prénom et votre nom."
   if (!t(c.address_1, 160) || !t(c.city, 80)) return "Renseignez votre adresse et votre ville."
   if (!/^\d{5}$/.test(c.postal_code)) return "Le code postal doit comporter 5 chiffres."
-  // Exigé par les transporteurs (et l'API CJ : 6 à 32 chiffres)
+  // Exigé par les transporteurs (avis de passage, point relais)
   if (!/^\+?[\d .-]{6,20}$/.test(c.phone?.trim() ?? "") || (c.phone.match(/\d/g) ?? []).length < 6) return "Renseignez un numéro de téléphone valide (pour le livreur)."
   return null
 }

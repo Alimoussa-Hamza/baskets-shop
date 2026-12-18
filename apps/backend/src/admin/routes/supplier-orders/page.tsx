@@ -10,7 +10,7 @@ type Perso = { child_first_name?: string; motif?: string; font_style?: string; g
 // Commandes fournisseur (dropshipping) : suivi de la transmission, saisie du numéro de suivi, relance en cas d'échec.
 type Row = {
   id: string; status: "to_place" | "placed" | "shipped" | "delivered" | "cancelled"; order_id: string; order_display_id: number | null
-  supplier: { name: string; integration: "email" | "cj" }; supplier_reference: string | null
+  supplier: { name: string }; supplier_reference: string | null
   tracking_number: string | null; carrier: string | null; cost_total_cents: number | null
   lines: { title: string; variant: string | null; quantity: number; personalization?: Perso | null }[]; last_error: string | null; created_at: string
 }
@@ -21,7 +21,7 @@ const STATUS: Record<Row["status"], { label: string; color: "orange" | "blue" | 
 }
 // Atelier (bon de commande par e-mail) : vocabulaire de fabrication
 const ATELIER_LABEL: Partial<Record<Row["status"], string>> = { to_place: "À préparer", placed: "En fabrication", shipped: "Expédié" }
-const statusLabel = (r: Row) => (r.supplier.integration === "email" ? ATELIER_LABEL[r.status] : undefined) ?? STATUS[r.status].label
+const statusLabel = (r: Row) => ATELIER_LABEL[r.status] ?? STATUS[r.status].label
 
 const ATELIER_URL = "/admin/supplier-orders/atelier"
 
@@ -77,7 +77,7 @@ const SupplierOrdersPage = () => {
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
         <Heading>Commandes fournisseur</Heading>
-        <Text size="small" className="text-ui-fg-subtle">Créées automatiquement à chaque commande payée. Les commandes CJ se valident et se paient dans votre espace CJ.</Text>
+        <Text size="small" className="text-ui-fg-subtle">Créées automatiquement à chaque commande payée et envoyées à l'atelier par e-mail (bon de commande).</Text>
         <div className="mt-3 flex flex-wrap gap-2">
           {(["to_place", "placed"] as const).map((st) => (
             <a key={st} href={`${ATELIER_URL}?status=${st}`} target="_blank" rel="noreferrer"><Button size="small" variant="secondary">Fiches atelier · {ATELIER_LABEL[st]}</Button></a>))}
@@ -97,7 +97,7 @@ const SupplierOrdersPage = () => {
             {rows.map((r) => (
               <Table.Row key={r.id}>
                 <Table.Cell><a className="text-ui-fg-interactive" href={`/app/orders/${r.order_id}`}>#{r.order_display_id ?? "?"}</a></Table.Cell>
-                <Table.Cell>{r.supplier.name}<div className="text-ui-fg-muted text-xs">{r.supplier.integration === "cj" ? "API CJ" : "E-mail"}{r.supplier_reference ? ` · ${r.supplier_reference}` : ""}</div></Table.Cell>
+                <Table.Cell>{r.supplier.name}<div className="text-ui-fg-muted text-xs">E-mail{r.supplier_reference ? ` · ${r.supplier_reference}` : ""}</div></Table.Cell>
                 <Table.Cell>
                   {r.lines.map((l, i) => <div key={i} className="mb-1">{l.quantity} × {l.title}{l.variant ? ` (${l.variant})` : ""}{l.personalization && <PersoLine p={l.personalization} />}</div>)}
                   {r.lines.some((l) => l.personalization) && <a className="text-ui-fg-interactive text-xs" href={`${ATELIER_URL}?id=${r.id}`} target="_blank" rel="noreferrer">Fiche atelier ↗</a>}

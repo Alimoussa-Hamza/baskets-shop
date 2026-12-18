@@ -24,7 +24,7 @@ Document rédigé le 29/10/2026. Hébergeur retenu : **Railway** (plan Pro, 20 $
 
 1. Créer `postgres` et `redis`.
 2. Créer `backend` avec ses variables (ci-dessous). Commande de **pré-déploiement** : `npx medusa db:migrate` (les migrations ne tournent jamais au démarrage).
-3. Une fois `backend` en ligne : créer l'admin (`npx medusa user -e … -p …` dans la console du service), puis dans l'admin : clé publiable (Settings > Publishable API Keys), région France avec les fournisseurs de paiement `pp_system_default` et `pp_stripe_stripe`. Pour une copie de démo : `npx medusa exec ./src/scripts/seed-demo.ts` puis `seed-supplier-demo.ts`.
+3. Une fois `backend` en ligne : créer l'admin (`npx medusa user -e … -p …` dans la console du service), puis dans l'admin : clé publiable (Settings > Publishable API Keys), région France avec les fournisseurs de paiement `pp_system_default` et `pp_stripe_stripe`. Pour une copie de test : `npx medusa exec ./src/scripts/seed-silaz.ts` (autonome sur une base neuve, interdit en production).
 4. Créer `worker` (mêmes variables que `backend`, voir différences).
 5. Créer `storefront` **après** le backend : son build lit le catalogue.
 6. Stripe (mode test) : Développeurs > Webhooks > ajouter l'URL `https://<domaine-backend>/hooks/payment/stripe_stripe`, événements `payment_intent.*` ; copier le secret de signature dans `STRIPE_WEBHOOK_SECRET` du backend et du worker.
@@ -52,7 +52,6 @@ Références Railway : `${{postgres.DATABASE_URL}}` et `${{redis.REDIS_URL}}` (a
 | `STRIPE_API_KEY` / `STRIPE_WEBHOOK_SECRET` | Clés de **test** du compte Stripe de la boutique |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Compte Resend ou Brevo (sinon aucun e-mail ne part) |
 | `SHOP_NOTIFY_EMAIL`, `SHOP_NAME`, `SHOP_LEGAL_LINE` | Adresse de copie, nom, ligne légale |
-| `CJ_API_KEY` / `CJ_SANDBOX` | Vide tant que pas de compte CJ / `1` |
 | `MEDUSA_DISABLE_TELEMETRY` | `1` |
 
 ### worker
@@ -77,7 +76,7 @@ Les `NEXT_PUBLIC_*` sont figées **au build** : les déclarer dans les variables
 
 ## Garde-fous (ajoutés le 29/10/2026)
 
-En ligne (`NODE_ENV=production`), backend (`src/lib/env-guards.ts`, testé) et boutique (`src/instrumentation.ts`) **refusent de démarrer** et listent les problèmes si : `APP_ENV` absent, secrets d'exemple ou trop courts, e-mails non configurés, Stripe absent, CORS avec `*` ou en http. En `staging` : mot de passe d'accès obligatoire, clés Stripe live interdites. En `production` : clés live, CJ hors sandbox, mention légale et copie boutique exigées, mot de passe d'accès interdit. Le déploiement échoue alors au lieu de tourner mal.
+En ligne (`NODE_ENV=production`), backend (`src/lib/env-guards.ts`, testé) et boutique (`src/instrumentation.ts`) **refusent de démarrer** et listent les problèmes si : `APP_ENV` absent, secrets d'exemple ou trop courts, e-mails non configurés, Stripe absent, CORS avec `*` ou en http. En `staging` : mot de passe d'accès obligatoire, clés Stripe live interdites. En `production` : clés live, mentions des factures, mention légale et copie boutique exigées, mot de passe d'accès interdit. Le déploiement échoue alors au lieu de tourner mal.
 
 ## Avant la vraie production (plus tard)
 

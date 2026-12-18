@@ -1,7 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { createSupplierOrdersForOrder, dispatchSupplierOrder } from "../lib/supplier-dispatch"
 
-// Dropshipping : à chaque commande payée, une commande par fournisseur, transmise aussitôt (API CJ ou e-mail).
+// Dropshipping : à chaque commande payée, une commande par fournisseur, transmise aussitôt par e-mail (bon de commande).
 // Un échec n'interrompt rien côté client : la commande fournisseur reste « à passer » et se relance depuis l'admin.
 export default async function supplierOrderPlaced({ event, container }: SubscriberArgs<{ id: string }>) {
   const ids = await createSupplierOrdersForOrder(container, event.data.id)

@@ -23,7 +23,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-11 | Compte Stripe SILAZ en mode réel | Mise en ligne | P1 | 1 | Toi | Bloqué (statut juridique) |
 | SLZ-12 | Photos réelles des produits | Mise en ligne | P1 | 2 | Toi + Dev | Bloqué (échantillons) |
 | SLZ-13 | Informations légales définitives | Mise en ligne | P1 | 1 | Toi + Dev | Bloqué (SIRET, GPSR, REP, médiateur) |
-| SLZ-14 | Retirer l'ancien connecteur CJ (synchro de stock en boucle) | Technique | P2 | 2 | Dev | À valider |
+| SLZ-14 | Retirer l'ancien connecteur CJ (synchro de stock en boucle) | Technique | P2 | 2 | Dev | Terminé |
 
 ---
 
@@ -139,6 +139,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-14 | Terminé : connecteur CJ, import, synchro de stock, module guide des tailles et scripts de démo retirés ; fournisseurs CJ désactivés par migration ; seed-silaz autonome sur base neuve (vérifié sur une base vierge) ; recette 59/59 |
 | 18/12/2026 | SLZ-7 | Terminé : RELANCE-01 à 05, unitaires 58/58 ; tâche planifiée vérifiée (4 h relancé, 1 h et 50 h non, pas de doublon, adresse désinscrite respectée) ; e-mail prérempli au retour sur la commande (défaut corrigé) |
 | 18/12/2026 | SLZ-6 | Terminé : recette 41/41 dans le cahier (AVIS-01 à 04 par l'écran admin), unitaires 52/52 ; tâche quotidienne vérifiée (11 j invité, 5 j non, pas de relance) |
 | 18/12/2026 | SLZ-5 | Terminé : recette 50/50 (FACT-01 à 03), unitaires 49/49, émissions simultanées sans trou ni doublon ; secret de webhook Stripe local resynchronisé avec le relais |
