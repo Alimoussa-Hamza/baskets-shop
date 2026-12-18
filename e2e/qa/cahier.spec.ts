@@ -231,6 +231,53 @@ test("SUIVI-02 Mauvais e-mail ou numéro inconnu : même réponse", async () => 
   expect(wrongEmail).toContain("Aucune commande ne correspond")
 })
 
+// ---------- Factures (SLZ-5)
+type MailMsg = { ID: string; Subject: string; Attachments?: { FileName: string; ContentType: string; Size: number }[] }
+async function mailWith(to: string, subject: RegExp): Promise<MailMsg> {
+  for (let i = 0; i < 20; i++) {
+    const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`).then((r) => r.json()).catch(() => ({}))
+    const m = (r.messages ?? []).find((x: { Subject: string }) => subject.test(x.Subject))
+    if (m) return fetch(`${MAILPIT}/api/v1/message/${m.ID}`).then((r) => r.json())
+    await new Promise((s) => setTimeout(s, 1000))
+  }
+  throw new Error(`aucun e-mail « ${subject} » reçu par ${to}`)
+}
+let invoiceNo = ""
+
+test("FACT-01 Facture PDF jointe à la confirmation, numéro SZ-année-000000", async () => {
+  expect(orderNo, "dépend de CHK-05").not.toBe("")
+  const m = await mailWith(email, /Confirmation de votre commande/)
+  const pdf = (m.Attachments ?? []).find((a) => a.ContentType === "application/pdf")
+  expect(pdf, "facture en pièce jointe").toBeTruthy()
+  invoiceNo = pdf!.FileName.match(/^Facture-(SZ-\d{4}-\d{6})\.pdf$/)?.[1] ?? ""
+  expect(invoiceNo, pdf!.FileName).not.toBe("")
+  expect(pdf!.Size).toBeGreaterThan(2000)
+  expect(await mailText(email, /Confirmation de votre commande/)).toContain(`Votre facture ${invoiceNo} est jointe`)
+})
+
+test("FACT-02 Renvoi depuis le suivi : même numéro, envoyé à l'e-mail de la commande", async () => {
+  expect(invoiceNo, "dépend de FACT-01").not.toBe("")
+  await page.goto(`/suivi?commande=${orderNo}`)
+  await type(page, page.getByLabel("E-mail utilisé pour la commande"), email)
+  await click(page, page.getByRole("button", { name: "Voir ma commande" }))
+  await click(page, page.getByRole("button", { name: "Recevoir ma facture par e-mail" }))
+  await expect(page.locator("main").getByText("Facture envoyée à l'adresse de la commande")).toBeVisible()
+  const m = await mailWith(email, /^Votre facture /)
+  expect(m.Subject).toBe(`Votre facture ${invoiceNo} (commande n° ${orderNo})`)
+  expect(m.Attachments?.map((a) => a.FileName)).toEqual([`Facture-${invoiceNo}.pdf`])
+})
+
+test("FACT-03 Admin : facture de la commande en PDF, numéro inchangé (admin)", async () => {
+  const token = await adminToken()
+  test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
+  const { orders } = await admin(token!, `/admin/orders?q=${orderNo}&fields=id,display_id`)
+  const o = orders.find((x: { display_id: number }) => String(x.display_id) === orderNo)
+  const r = await fetch(`${BACKEND}/admin/orders/${o.id}/invoice?download=1`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(r.headers.get("content-type")).toBe("application/pdf")
+  expect(r.headers.get("content-disposition")).toBe(`attachment; filename="Facture-${invoiceNo}.pdf"`)
+  expect(Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-")
+})
+
 test("SUIVI-03 Expédition saisie dans l'admin : n° de suivi, lien transporteur, e-mail (admin)", async () => {
   const token = await adminToken()
   test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")

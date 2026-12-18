@@ -39,3 +39,10 @@ test("contact, accusé : délai annoncé et copie du message", () => {
   assert.match(m.text, /nous vous répondons sous 2 jours ouvrés/)
   assert.match(m.text, /le prénom est-il/)
 })
+
+test("confirmation : mention de la facture jointe ; e-mail de facture", async () => {
+  const { invoiceMail } = await import("./emails.ts")
+  const m = orderConfirmation({ displayId: 248, items: [{ title: "Duo", quantity: 1, total: 59.9 }], shippingTotal: 0, taxTotal: 9.98, total: 59.9, shop, invoiceNumber: "SZ-2026-000001" })
+  assert.match(m.text, /Votre facture SZ-2026-000001 est jointe/)
+  assert.equal(invoiceMail({ number: "SZ-2026-000001", orderDisplayId: 248, shop }).subject, "Votre facture SZ-2026-000001 (commande n° 248)")
+})

@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.4 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.5 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -83,6 +83,9 @@ La fiche personnalisable (coffret) est couverte par la section 8.
 |---|---|---|---|---|
 | SUIVI-01 | Suivi depuis la confirmation | Bouton « Suivre ma commande », saisir l'e-mail en majuscules | N° prérempli ; étape « Commande reçue » ou « En broderie », frise de 4 étapes, articles, arrivée estimée ; l'adresse n'apparaît pas | P1 |
 | SUIVI-02 | Mauvaises informations | Bon n° + autre e-mail, puis n° inconnu + bon e-mail | Le même message « Aucune commande ne correspond… » dans les deux cas | P1 (sécurité) |
+| FACT-01 | Facture à la commande (SLZ-5) | Ouvrir l'e-mail de confirmation dans Mailpit | PDF « Facture-SZ-AAAA-NNNNNN.pdf » joint, numéro cité dans le texte | P1 |
+| FACT-02 | Renvoi de la facture | Suivi de la commande, « Recevoir ma facture par e-mail » | « Facture envoyée… » ; e-mail « Votre facture SZ-… (commande n° …) » à l'adresse de la commande, même numéro | P1 |
+| FACT-03 | Facture dans l'admin (admin) | Fiche commande, encart Facture | PDF téléchargé, même numéro | P2 |
 | SUIVI-03 | Expédition (admin) | Saisir un n° Colissimo sur la commande atelier, rouvrir le suivi | « Expédiée », « Colissimo : n° », lien vers laposte.fr ; e-mail « est en route » avec le lien `/suivi?commande=` | P1 |
 | SUIVI-04 | Petit écran | Suivi à 360 px de large | Lisible, frise verticale, aucun débordement horizontal | P1 |
 
@@ -150,6 +153,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.5 | **50/50 réussis** (boutique 37 dont FACT-01 à 03 + personnalisation 10 + mesure 3) | e2e 5/5, webhooks Stripe signés sans erreur ; unitaires 49/49 ; 8 émissions simultanées : numéros 1 à 9 sans trou ni doublon |
 | 18/12/2026 | 2.4 | **47/47 réussis** (boutique 34 + personnalisation 10 + mesure 3, vérifiée dans Matomo) | e2e 5/5 |
 | 18/12/2026 | 2.3 | **44/44 réussis** (boutique 34 dont PRIX-01 + personnalisation 10) | `npm run e2e` 5 réussis ; unitaires 42/42 ; promotion visible ou retirée en 0,4 à 0,7 s |
 | 18/12/2026 | 2.2 | **43/43 réussis** (boutique 33 dont SUIVI et CONT + personnalisation 10) | Tests unitaires backend 42/42 |

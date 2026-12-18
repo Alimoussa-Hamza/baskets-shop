@@ -57,6 +57,32 @@ function estimate(o: OrderStatus): string | null {
   return min === max ? `le ${longDay(b)}` : `entre le ${longDay(a)} et le ${longDay(b)}`
 }
 
+// Facture : envoyée à l'e-mail de la commande (elle contient nom et adresse : jamais affichée ici)
+function InvoiceRequest({ orderNo, email }: { orderNo: number; email: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle")
+  const [msg, setMsg] = useState("")
+  async function send() {
+    setState("busy")
+    try {
+      const r = await fetch(`${BACKEND_URL}/store/order-invoice`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-publishable-api-key": PUBLISHABLE_KEY },
+        body: JSON.stringify({ order_display_id: orderNo, email }),
+      })
+      if (r.status === 429) throw new Error("Vous avez déjà demandé votre facture plusieurs fois. Réessayez dans une minute.")
+      if (!r.ok) throw new Error("La facture n'a pas pu partir. Réessayez dans un instant.")
+      setState("sent")
+    } catch (e) { setMsg(e instanceof TypeError ? "Le service ne répond pas. Réessayez dans un instant." : (e as Error).message); setState("error") }
+  }
+  if (state === "sent") return <p role="status" className="text-sm">Facture envoyée à l'adresse de la commande. Pensez à regarder vos courriers indésirables.</p>
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" className="btn-secondary" onClick={send} disabled={state === "busy"}>{state === "busy" ? "Envoi…" : "Recevoir ma facture par e-mail"}</button>
+      {state === "error" && <p role="alert" className="text-sm text-danger">{msg}</p>}
+    </div>
+  )
+}
+
 export function OrderTracking({ initialOrder = "" }: { initialOrder?: string }) {
   const [orderNo, setOrderNo] = useState(initialOrder)
   const [email, setEmail] = useState("")
@@ -137,7 +163,10 @@ export function OrderTracking({ initialOrder = "" }: { initialOrder?: string }) 
           Une question sur cette commande ? <Link href={`/contact?sujet=commande&commande=${order.order_display_id}`} className="link">Écrivez-nous</Link>.{" "}
           <Link href="/retractation" className="link">Renoncer au contrat</Link> (articles non personnalisés).
         </p>
-        <button type="button" className="btn-secondary" onClick={() => { setOrder(null); setEmail("") }}>Suivre une autre commande</button>
+        <div className="flex flex-wrap items-start gap-3">
+          {!canceled && <InvoiceRequest orderNo={order.order_display_id} email={email.trim()} />}
+          <button type="button" className="link text-sm sm:mt-3" onClick={() => { setOrder(null); setEmail("") }}>Suivre une autre commande</button>
+        </div>
       </div>
     )
   }

@@ -14,7 +14,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-2 | Page et formulaire Contact | Après-vente | P1 | 3 | Dev | Terminé |
 | SLZ-3 | Prix barré sur la fiche produit | Conversion | P1 | 2 | Dev | Terminé |
 | SLZ-4 | Mesure d'audience Matomo avec consentement | Mesure | P1 | 3 | Dev | Terminé |
-| SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | À faire |
+| SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | Terminé (mentions vendeur : SLZ-13) |
 | SLZ-6 | Avis clients vérifiés | Conversion | P2 | 8 | Dev | À faire |
 | SLZ-7 | Relance du panier abandonné | Conversion | P2 | 5 | Dev | À faire |
 | SLZ-8 | Apple Pay et Google Pay | Paiement | P2 | 1 | Dev + Toi | Bloqué (domaine) |
@@ -71,10 +71,10 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 **Récit :** en tant que client, je veux télécharger ma facture, pour mes comptes ou un échange.
 
 **Tâches :**
-- [ ] SLZ-5.1 Module de numérotation chronologique sans trou (séquence en base, n° attribué au paiement).
-- [ ] SLZ-5.2 Génération PDF (mentions obligatoires, personnalisation, remises, port).
-- [ ] SLZ-5.3 Téléchargement sécurisé depuis `/suivi` (n° + e-mail) et lien dans l'e-mail de confirmation ; téléchargement depuis l'admin.
-- [ ] SLZ-5.4 Tests unitaires (numérotation, totaux) et e2e FACT-01, FACT-02.
+- [x] SLZ-5.1 Module de numérotation chronologique sans trou (séquence en base, n° attribué au paiement).
+- [x] SLZ-5.2 Génération PDF (mentions obligatoires, personnalisation, remises, port).
+- [x] SLZ-5.3 Facture jointe à l'e-mail de confirmation ; depuis `/suivi`, renvoi à l'e-mail de la commande (pas de téléchargement direct : la facture contient nom et adresse) ; téléchargement depuis l'admin.
+- [x] SLZ-5.4 Tests unitaires (numérotation, totaux) et e2e FACT-01, FACT-02.
 
 **Critères d'acceptation :**
 1. Deux commandes successives ont des n° de facture qui se suivent, au format `SZ-2026-000001`.
@@ -139,6 +139,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-5 | Terminé : recette 50/50 (FACT-01 à 03), unitaires 49/49, émissions simultanées sans trou ni doublon ; secret de webhook Stripe local resynchronisé avec le relais |
 | 18/12/2026 | SLZ-4 | Terminé : MES-01 à 03 + vérification dans Matomo ; page Cookies avec inventaire réel |
 | 18/12/2026 | SLZ-3 | Terminé : recette 44/44 (PRIX-01), e2e 5/5 ; port 8001 (ancienne boutique NELOMA) retiré de la configuration |
 | 18/12/2026 | SLZ-2 | Terminé : unitaires 42/42, recette 43/43 (CONT-01 à 03) ; ordinateur et 360 px sans débordement |

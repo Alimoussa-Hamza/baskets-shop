@@ -45,6 +45,7 @@ class SmtpNotificationProviderService extends AbstractNotificationProviderServic
       to: n.to,
       bcc,
       replyTo,
+      attachments: (n.attachments ?? []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), contentType: a.content_type })),
       subject: n.content.subject,
       html: n.content.html,
       text: n.content.text,

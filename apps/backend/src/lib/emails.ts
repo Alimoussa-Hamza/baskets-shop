@@ -149,7 +149,7 @@ export type OrderMailData = {
   shop?: Shop
 }
 
-export function orderConfirmation(d: OrderMailData): Mail {
+export function orderConfirmation(d: OrderMailData & { invoiceNumber?: string | null }): Mail {
   const subject = `Confirmation de votre commande n° ${d.displayId}`
   const lines = d.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""} – ${eur(i.total)}${i.personalization ? `\n    ${i.personalization}` : ""}`)
   const notice = withdrawalNotice(d.items)
@@ -157,13 +157,15 @@ export function orderConfirmation(d: OrderMailData): Mail {
     `Merci pour votre commande n° ${d.displayId}.`, ``, ...lines,
     `${d.shippingName ?? "Livraison"} : ${eur(d.shippingTotal)}`,
     `Total TTC : ${eur(d.total)} (dont TVA ${eur(d.taxTotal)})`, ``,
-    d.address ? `Adresse de livraison : ${d.address}` : ``, ``, ...trackText(d.shop ?? DEFAULT_SHOP, d.displayId), notice,
+    d.address ? `Adresse de livraison : ${d.address}` : ``, ``, ...trackText(d.shop ?? DEFAULT_SHOP, d.displayId),
+    ...(d.invoiceNumber ? [`Votre facture ${d.invoiceNumber} est jointe à cet e-mail.`, ``] : []), notice,
   ].join("\n")
   const html = wrap(`Merci pour votre commande n° ${d.displayId}`, `
 <ul>${d.items.map((i) => `<li>${esc(i.quantity)} × ${esc(i.title)}${i.variant ? ` (${esc(i.variant)})` : ""} – ${esc(eur(i.total))}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
 <p>${esc(d.shippingName ?? "Livraison")} : ${esc(eur(d.shippingTotal))}<br><strong>Total TTC : ${esc(eur(d.total))}</strong> (dont TVA ${esc(eur(d.taxTotal))})</p>
 ${d.address ? `<p>Adresse de livraison : ${esc(d.address)}</p>` : ""}
 ${trackButton(d.shop ?? DEFAULT_SHOP, d.displayId)}
+${d.invoiceNumber ? `<p>Votre facture <strong>${esc(d.invoiceNumber)}</strong> est jointe à cet e-mail.</p>` : ""}
 <p style="font-size:13px">${esc(notice)}</p>`, d.shop)
   return { subject, html, text }
 }
@@ -205,5 +207,15 @@ export function contactAck(d: ContactData & { replyDelay: string }): Mail {
 <p>Merci pour votre message : nous vous répondons ${esc(d.replyDelay)}, à cette adresse.</p>
 <p style="color:#555">Votre message :</p>
 <p style="white-space:pre-wrap;border-left:3px solid #e6dccb;padding-left:12px;color:#555">${esc(d.message)}</p>`, shop)
+  return { subject, html, text }
+}
+
+// ---------- Facture renvoyée à la demande du client (SLZ-5), PDF en pièce jointe
+export function invoiceMail(d: { number: string; orderDisplayId: number; shop?: Shop }): Mail {
+  const subject = `Votre facture ${d.number} (commande n° ${d.orderDisplayId})`
+  const text = [`Bonjour,`, ``, `Vous trouverez ci-joint la facture ${d.number} de votre commande n° ${d.orderDisplayId}.`, ``, `${(d.shop ?? DEFAULT_SHOP).name}`].join("\n")
+  const html = wrap(`Votre facture`, `
+<p>Bonjour,</p>
+<p>Vous trouverez ci-joint la facture <strong>${esc(d.number)}</strong> de votre commande n° ${esc(d.orderDisplayId)}.</p>`, d.shop)
   return { subject, html, text }
 }

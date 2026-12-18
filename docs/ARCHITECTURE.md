@@ -167,6 +167,12 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 - Configuration : `NEXT_PUBLIC_MATOMO_URL`, `NEXT_PUBLIC_MATOMO_SITE_ID` ; vides = désactivé. En local : `docker compose --profile matomo up -d` (http://localhost:8090). Réglages Matomo du site : devise **EUR**, e-commerce activé, anonymisation IP conservée.
 - Page `/cookies` : inventaire factuel des cookies (nécessaires, mesure), texte juridique à relire (SLZ-13).
 
+**Factures (SLZ-5, 18/12/2026)** : module `invoice` (une facture par commande, numéro `SZ-AAAA-NNNNNN` chronologique et sans trou par année, index uniques sur la commande et sur (année, numéro), nouvel essai en cas d'émission simultanée). Émise à la confirmation de commande (`subscribers/order-placed.ts`, même sans SMTP), **instantané figé** (vendeur, client, lignes, TVA par taux, totaux) : le PDF (`lib/invoice.ts`, pdfkit 0.20.2, polices standard, caractères hors WinAnsi ramenés à leur lettre de base) est regénéré à l'identique.
+- Totaux : TVA calculée par taux sur les totaux TTC arrondis des lignes, donc la facture retombe toujours sur le montant payé (testé sur une commande réelle avec code promo).
+- Diffusion : jointe à l'e-mail de confirmation ; `POST /store/order-invoice` (n° + e-mail, 5/min/IP) la renvoie **uniquement à l'e-mail de la commande** (elle contient nom et adresse, que la page de suivi n'affiche pas) ; admin : `GET /admin/orders/:id/invoice` et encart « Facture » de la fiche commande.
+- Vendeur : `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS` (lignes séparées par « | »), `INVOICE_SELLER_SIRET`, `INVOICE_SELLER_VAT` (« franchise » → mention art. 293 B du CGI, ou n° FR…). Exigés en production (`env-guards`) ; sinon « [à compléter] » est **figé** dans la facture émise.
+- Facturation électronique B2B (2026-2027) : non concernée tant que la boutique vend à des particuliers ; à revoir si des ventes aux entreprises apparaissent.
+
 Reste de l'étape 4 : WCAG 2.1 AA (focus visible et lien d'évitement déjà posés), facturation électronique selon le calendrier 2026-2027 (**à vérifier sur impots.gouv.fr**, dépend du statut juridique).
 
 ## 11. Écarts et risques

@@ -19,6 +19,7 @@ const limitWith = (limiter: Limiter) => (req: MedusaRequest, res: MedusaResponse
 
 const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute / IP sur les formulaires publics
 const trackRateLimit = limitWith(createLimiter(10, 60_000)) // suivi de commande : compteur séparé de la rétractation
+const invoiceRateLimit = limitWith(createLimiter(5, 60_000)) // renvoi de facture par e-mail
 const contactRateLimit = limitWith(createLimiter(5, 60_000)) // formulaire de contact
 const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
 
@@ -144,6 +145,7 @@ export default defineMiddlewares({
     { matcher: "/admin/products/:id/supplier", method: "POST", middlewares: [validateAndTransformBody(ProductSupplierSchema)] },
     { matcher: "/admin/cj/products/:pid/import", method: "POST", middlewares: [validateAndTransformBody(CjImportSchema)] },
     { matcher: "/admin/supplier-orders/:id/ship", method: "POST", middlewares: [validateAndTransformBody(ShipSupplierOrderSchema)] },
+    { matcher: "/store/order-invoice", method: "POST", middlewares: [invoiceRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/contact", method: "POST", middlewares: [contactRateLimit, validateAndTransformBody(ContactSchema)] },
     { matcher: "/store/order-status", method: "POST", middlewares: [trackRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/withdrawals/start", method: "POST", middlewares: [rateLimit, validateAndTransformBody(StartWithdrawalSchema)] },

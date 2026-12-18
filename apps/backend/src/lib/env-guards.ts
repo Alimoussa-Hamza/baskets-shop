@@ -34,6 +34,10 @@ export function productionEnvProblems(env: Env): string[] {
     if (env.CJ_SANDBOX === "1") p.push("CJ_SANDBOX=1 interdit en production (commandes fournisseur fictives)")
     if (!env.SHOP_LEGAL_LINE) p.push("SHOP_LEGAL_LINE manquant : raison sociale, SIRET et adresse dans les e-mails")
     if (!env.SHOP_NOTIFY_EMAIL) p.push("SHOP_NOTIFY_EMAIL manquant : la boutique ne recevrait pas de copie des commandes")
+    // Factures : mentions obligatoires figées à l'émission, donc à renseigner avant la 1re commande
+    for (const k of ["INVOICE_SELLER_NAME", "INVOICE_SELLER_ADDRESS", "INVOICE_SELLER_SIRET"]) if (!env[k]?.trim()) p.push(`${k} manquant : mention obligatoire des factures`)
+    const vat = (env.INVOICE_SELLER_VAT ?? "").replace(/\s/g, "")
+    if (!/^franchise$/i.test(vat) && !/^FR[0-9A-Z]{2}\d{9}$/.test(vat)) p.push("INVOICE_SELLER_VAT : « franchise » (art. 293 B du CGI) ou n° de TVA FR… requis sur les factures")
   }
   if (app === "staging" && env.STRIPE_API_KEY?.startsWith("sk_live_")) p.push("Clé Stripe live interdite en staging : utiliser les clés de test")
   return p
