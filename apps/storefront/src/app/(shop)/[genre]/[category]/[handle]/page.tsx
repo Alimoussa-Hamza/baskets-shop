@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, permanentRedirect } from "next/navigation"
 import { getProduct, listProducts } from "@/lib/medusa"
-import { GENRES, eur, minPrice, optionValue, productPath, toCard, deliveryDays } from "@/lib/catalog"
+import { GENRES, compareAt, eur, minPrice, optionValue, productPath, toCard, deliveryDays } from "@/lib/catalog"
 import { CATEGORY_LABEL } from "@/lib/content"
 import { ProductCard } from "@/components/product-card"
 import { JsonLd } from "@/components/json-ld"
@@ -55,7 +55,7 @@ async function ArticlePage({ p, genre, category, catLabel, canonical }: MP) {
   const config = readConfig(p.metadata)
   const variants: MadeVariant[] = (p.variants ?? []).flatMap((v) => {
     const color = optionValue(v, "Couleur") ?? v.title; const price = v.calculated_price?.calculated_amount
-    return typeof price === "number" ? [{ id: v.id, color, price }] : []
+    return typeof price === "number" ? [{ id: v.id, color, price, compareAt: compareAt(v) }] : []
   })
   const text = (k: string) => (typeof p.metadata?.[k] === "string" && (p.metadata[k] as string).trim() ? (p.metadata[k] as string) : null)
   const delivery = deliveryDays(p.metadata)

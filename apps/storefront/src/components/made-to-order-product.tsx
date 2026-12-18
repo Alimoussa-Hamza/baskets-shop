@@ -3,12 +3,13 @@
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { addPersonalizedToCart, addToCart } from "@/lib/cart-actions"
-import { eur } from "@/lib/catalog"
+import { eur, discountPct } from "@/lib/catalog"
 import { FONTS, MOTIFS, NAME_MAX, NOTE_MAX, embroiderable, fabricOf, nameError, noteError, type PersonalizationConfig } from "@/lib/personalization"
 import { CraftArt, artKindOf } from "./craft-art"
 import { CART_CHANGED } from "./cart-link"
 
-export type MadeVariant = { id: string; color: string; price: number }
+// compareAt : prix de référence (plus bas des 30 derniers jours) si un prix soldé s'applique, sinon null
+export type MadeVariant = { id: string; color: string; price: number; compareAt: number | null }
 
 // Fiche d'un article fabriqué à la commande : aperçu (gauche) et choix (droite) partagent le même état.
 // Sans configuration de personnalisation (ex. lingettes), seul le coloris se choisit.
@@ -80,7 +81,16 @@ export function MadeToOrderProduct({ title, subtitle, handle, variants, config, 
       <div>
         {subtitle && <p className="text-muted">{subtitle}</p>}
         <h1 className="mt-2 text-[2.2rem] leading-[1.1] md:text-[2.6rem]">{title}</h1>
-        <p className="mt-4 text-2xl">{variant ? eur(variant.price) : ""}</p>
+        {variant?.compareAt ? (
+          <div className="mt-4">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-2xl font-semibold text-accent">{eur(variant.price)}</span>
+              <s className="text-lg text-muted"><span className="sr-only">au lieu de </span>{eur(variant.compareAt)}</s>
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-white">−{discountPct(variant.price, variant.compareAt)} %</span>
+            </p>
+            <p className="mt-1 text-xs text-muted">Prix barré : prix le plus bas pratiqué au cours des 30 jours précédant la réduction.</p>
+          </div>
+        ) : <p className="mt-4 text-2xl">{variant ? eur(variant.price) : ""}</p>}
         {variant && variant.price < freeShippingFrom && <p className="mt-1 text-sm text-muted">Livraison offerte dès {eur(freeShippingFrom)} d'achat.</p>}
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-6">

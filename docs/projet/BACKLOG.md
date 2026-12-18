@@ -12,7 +12,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|---|---|---|---|
 | SLZ-1 | Suivi de commande sans compte | Après-vente | P1 | 5 | Dev | Terminé |
 | SLZ-2 | Page et formulaire Contact | Après-vente | P1 | 3 | Dev | Terminé |
-| SLZ-3 | Prix barré sur la fiche produit | Conversion | P1 | 2 | Dev | À faire |
+| SLZ-3 | Prix barré sur la fiche produit | Conversion | P1 | 2 | Dev | Terminé |
 | SLZ-4 | Mesure d'audience Matomo avec consentement | Mesure | P1 | 3 | Dev | À faire |
 | SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | À faire |
 | SLZ-6 | Avis clients vérifiés | Conversion | P2 | 8 | Dev | À faire |
@@ -86,8 +86,9 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 ### SLZ-3 – Prix barré sur la fiche produit
 
 **Tâches :**
-- [ ] SLZ-3.1 Fiche produit : prix de référence barré, prix réduit, pourcentage, mention « prix le plus bas des 30 derniers jours ».
-- [ ] SLZ-3.2 Test PRIX-01 avec une liste de prix promotionnelle créée par le test.
+- [x] SLZ-3.1 Fiche produit : prix de référence barré, prix réduit, pourcentage, mention « prix le plus bas des 30 derniers jours ».
+- [x] SLZ-3.2 Test PRIX-01 avec une liste de prix promotionnelle créée par le test.
+- [x] SLZ-3.3 Cache de la boutique vidé sur les événements de listes de prix (promotion visible en moins d'une seconde).
 
 **Critères d'acceptation :**
 1. Sans promotion, la fiche est inchangée.
@@ -137,5 +138,6 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-3 | Terminé : recette 44/44 (PRIX-01), e2e 5/5 ; port 8001 (ancienne boutique NELOMA) retiré de la configuration |
 | 18/12/2026 | SLZ-2 | Terminé : unitaires 42/42, recette 43/43 (CONT-01 à 03) ; ordinateur et 360 px sans débordement |
 | 18/12/2026 | SLZ-1 | Terminé : tests unitaires 40/40, cahier 30/30 (SUIVI-01 à 04), personnalisation 10/10, paiement 5/5 ; ordinateur, iPhone 13 et 360 px sans débordement |

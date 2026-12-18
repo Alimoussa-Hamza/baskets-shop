@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.2 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.3 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -107,6 +107,7 @@ La fiche personnalisable (coffret) est couverte par la section 8.
 |---|---|---|---|---|
 | MOB-01 | Parcours iPhone | iPhone 13 : menu ☰, Coffrets, fiche, prénom « Inès », Vieux Rose, case, ajout au panier | « Prénom : Inès » au panier ; rien ne déborde horizontalement | P1 |
 | ADM-01 | Modification dans l'admin (admin) | Changer le sous-titre des lingettes dans l'admin | Visible sur la fiche en moins de 10 s, puis remis à l'identique | P2 |
+| PRIX-01 | Prix barré (admin, SLZ-3) | Créer une liste de prix « Sale » : lingettes à 9,90 €, puis la supprimer | Fiche : 9,90 €, 12,90 € barré, « −23 % », mention des 30 jours ; carte du rayon identique ; après suppression, plus de prix barré | P1 (L112-1-1) |
 | ERR-01 | Erreurs JavaScript | Pendant tous les cas | Aucune erreur JavaScript dans la page | P1 |
 
 ## 8. Personnalisation
@@ -139,6 +140,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.3 | **44/44 réussis** (boutique 34 dont PRIX-01 + personnalisation 10) | `npm run e2e` 5 réussis ; unitaires 42/42 ; promotion visible ou retirée en 0,4 à 0,7 s |
 | 18/12/2026 | 2.2 | **43/43 réussis** (boutique 33 dont SUIVI et CONT + personnalisation 10) | Tests unitaires backend 42/42 |
 | 18/12/2026 | 2.1 | **40/40 réussis** (boutique 30 dont SUIVI-01 à 04 + personnalisation 10) | `npm run e2e` : 5 réussis, 5 sautés (doublons iPhone prévus) ; tests unitaires backend 40/40 |
 | 12/12/2026 | 2.0 | **36/36 réussis** (boutique 26 + personnalisation 10) | `npm run e2e` : 5 réussis (Stripe ×4, code promo), 5 sautés (doublons iPhone prévus) ; 17 pages contrôlées sans trace de l'ancienne boutique |

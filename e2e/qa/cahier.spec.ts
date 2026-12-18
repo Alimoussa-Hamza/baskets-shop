@@ -1,5 +1,5 @@
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test"
-import { MAILPIT, admin, adminToken, caption, click, euros, mailText, newShopper, type, waitForMail } from "./outils"
+import { BACKEND, MAILPIT, admin, adminToken, caption, click, euros, mailText, newShopper, type, waitForMail } from "./outils"
 
 // Cahier de tests de la boutique SILAZ (docs/qa/CAHIER-DE-TESTS.md, sections 1 à 7) : un test par identifiant,
 // dans l'ordre d'un vrai client, sur un seul navigateur (même panier du début à la fin). Le parcours de commande
@@ -373,6 +373,33 @@ test("ADM-01 Modification dans l'admin visible en moins de 10 s (admin)", async 
   } finally {
     await admin(token!, `/admin/products/${id}`, { subtitle })
   }
+})
+
+test("PRIX-01 Promotion : prix barré conforme (30 jours) sur la fiche et la carte, retiré à la fin (admin)", async () => {
+  const token = await adminToken()
+  test.skip(!token, "ADMIN_EMAIL / ADMIN_PASSWORD non fournis")
+  const { products } = await admin(token!, "/admin/products?handle=lot-2-lingettes-lavables-coton&fields=id,variants.id,variants.metadata")
+  const v = products[0].variants[0]
+  expect(Number(v.metadata?.price_ref_30d), "prix de référence relevé par le backend").toBe(12.9)
+  const { price_list } = await admin(token!, "/admin/price-lists", {
+    title: `QA prix barré ${Date.now()}`, description: "Recette automatique", type: "sale", status: "active",
+    prices: [{ amount: 9.9, currency_code: "eur", variant_id: v.id }],
+  })
+  try {
+    await expect.poll(async () => { await page.goto(WIPES); return page.getByText("−23 %").isVisible() }, { timeout: 10_000 }).toBe(true)
+    const main = page.locator("main")
+    await expect(main.locator("s").first()).toHaveText(/au lieu de\s*12,90\s€/)
+    await expect(main.getByText(/9,90\s€/).first()).toBeVisible()
+    await expect(main.getByText("prix le plus bas pratiqué au cours des 30 jours précédant la réduction")).toBeVisible()
+    await page.goto(RAYON)
+    const card = page.locator("main article").filter({ hasText: "lingettes" })
+    await expect(card).toContainText("−23 %")
+    await expect(card.locator("s")).toHaveText(/12,90\s€/)
+  } finally {
+    await fetch(`${BACKEND}/admin/price-lists/${price_list.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } })
+  }
+  await expect.poll(async () => { await page.goto(WIPES); return page.locator("main s").count() }, { timeout: 10_000 }).toBe(0)
+  await expect(page.locator("main").getByText(/12,90\s€/).first()).toBeVisible()
 })
 
 test("MOB-01 Parcours iPhone : menu, personnalisation, panier", async ({ browser }, info) => {
