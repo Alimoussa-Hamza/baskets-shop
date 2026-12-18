@@ -16,7 +16,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-4 | Mesure d'audience Matomo avec consentement | Mesure | P1 | 3 | Dev | Terminé |
 | SLZ-5 | Facture PDF | Après-vente | P1 | 5 | Dev | Terminé (mentions vendeur : SLZ-13) |
 | SLZ-6 | Avis clients vérifiés | Conversion | P2 | 8 | Dev | Terminé |
-| SLZ-7 | Relance du panier abandonné | Conversion | P2 | 5 | Dev | À faire |
+| SLZ-7 | Relance du panier abandonné | Conversion | P2 | 5 | Dev | Terminé |
 | SLZ-8 | Apple Pay et Google Pay | Paiement | P2 | 1 | Dev + Toi | Bloqué (domaine) |
 | SLZ-9 | Hébergement, domaine, https | Mise en ligne | P1 | 5 | Dev + Toi | Bloqué (choix hébergeur, achat domaine) |
 | SLZ-10 | Prestataire d'envoi d'e-mails | Mise en ligne | P1 | 2 | Dev + Toi | Bloqué (domaine) |
@@ -105,10 +105,10 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 ### SLZ-7 – Relance du panier abandonné
 
 **Tâches :**
-- [ ] SLZ-7.1 Tâche planifiée : paniers avec e-mail, non payés, inactifs depuis 3 h, jamais relancés.
-- [ ] SLZ-7.2 E-mail de rappel avec lien de reprise du panier et lien de désinscription.
-- [ ] SLZ-7.3 Mention d'information sous le champ e-mail du formulaire de commande.
-- [ ] SLZ-7.4 Tests RELANCE-01 à RELANCE-03.
+- [x] SLZ-7.1 Tâche planifiée : paniers avec e-mail, non payés, inactifs depuis 3 h, jamais relancés.
+- [x] SLZ-7.2 E-mail de rappel avec lien de reprise du panier et lien de désinscription.
+- [x] SLZ-7.3 Mention d'information sous le champ e-mail du formulaire de commande.
+- [x] SLZ-7.4 Tests RELANCE-01 à RELANCE-05.
 
 ## Épopée Mesure
 
@@ -130,7 +130,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 | SLZ-10 | E-mails réels | Créer le compte chez le prestataire | Branchement SMTP, SPF/DKIM/DMARC, logo des e-mails |
 | SLZ-11 | Stripe réel | Ouvrir un compte Stripe au nom de SILAZ | Clés et webhook de production |
 | SLZ-12 | Photos | Échantillons de l'atelier, séance photo | Intégration, formats, textes alternatifs |
-| SLZ-13 | Légal | SIRET, adresse, GPSR, REP, médiateur | Remplissage des pages, des e-mails et des factures ; politique de confidentialité (vide aujourd'hui) listant commande, suivi, contact, rétractation, mesure d'audience, avec durées de conservation |
+| SLZ-13 | Légal | SIRET, adresse, GPSR, REP, médiateur | Remplissage des pages, des e-mails et des factures ; politique de confidentialité (vide aujourd'hui) listant commande, suivi, contact, rétractation, mesure d'audience, avis, rappel de panier, avec durées de conservation |
 | SLZ-14 | Nettoyage technique | Valider le retrait | Retirer la tâche de stock CJ (appels refusés en boucle, « Too Many Requests »), l'import CJ, le module `size-guide` et `seed-demo` de l'ancienne boutique |
 
 ## Journal
@@ -139,6 +139,7 @@ Mis à jour le 18/12/2026. Exigences détaillées : [CAHIER-DES-CHARGES.md](CAHI
 |---|---|---|
 | 18/12/2026 | — | Backlog créé après la recette complète (29/29, 36/36, 5/5, mobile 22/22 × 3) |
 | 18/12/2026 | SLZ-1 | Démarré |
+| 18/12/2026 | SLZ-7 | Terminé : RELANCE-01 à 05, unitaires 58/58 ; tâche planifiée vérifiée (4 h relancé, 1 h et 50 h non, pas de doublon, adresse désinscrite respectée) ; e-mail prérempli au retour sur la commande (défaut corrigé) |
 | 18/12/2026 | SLZ-6 | Terminé : recette 41/41 dans le cahier (AVIS-01 à 04 par l'écran admin), unitaires 52/52 ; tâche quotidienne vérifiée (11 j invité, 5 j non, pas de relance) |
 | 18/12/2026 | SLZ-5 | Terminé : recette 50/50 (FACT-01 à 03), unitaires 49/49, émissions simultanées sans trou ni doublon ; secret de webhook Stripe local resynchronisé avec le relais |
 | 18/12/2026 | SLZ-4 | Terminé : MES-01 à 03 + vérification dans Matomo ; page Cookies avec inventaire réel |

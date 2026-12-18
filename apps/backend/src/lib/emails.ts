@@ -240,3 +240,25 @@ export function reviewInvitation(d: { orderDisplayId: number; url: string; produ
 <p style="font-size:13px;color:#555">Ce lien vous est personnel et reste valable 90 jours. Vous ne recevrez pas de relance.</p>`, shop)
   return { subject, html, text }
 }
+
+// ---------- Rappel de panier (SLZ-7) : un seul, sans pixel de suivi, lien de désinscription
+export function cartReminder(d: { items: { text: string; personalization?: string | null }[]; resumeUrl: string; unsubscribeUrl: string; shop?: Shop }): Mail {
+  const shop = d.shop ?? DEFAULT_SHOP
+  const subject = `Votre panier vous attend`
+  const custom = d.items.some((i) => i.personalization)
+  const text = [
+    `Bonjour,`, ``,
+    `Vous avez commencé une commande sans la terminer. Votre panier est gardé tel quel${custom ? ", personnalisations comprises" : ""} :`, ``,
+    ...d.items.map((i) => `- ${i.text}${i.personalization ? ` (${i.personalization})` : ""}`), ``,
+    `Reprendre ma commande : ${d.resumeUrl}`, ``,
+    `Une question avant de commander ? Répondez simplement à cet e-mail ou écrivez-nous depuis le site.`, ``,
+    `Ceci est un rappel unique. Ne plus recevoir de rappel : ${d.unsubscribeUrl}`, ``, shop.name,
+  ].join("\n")
+  const html = wrap(`Votre panier vous attend`, `
+<p>Bonjour,</p>
+<p>Vous avez commencé une commande sans la terminer. Votre panier est gardé tel quel${custom ? ", personnalisations comprises" : ""} :</p>
+<ul>${d.items.map((i) => `<li>${esc(i.text)}${i.personalization ? `<br><span style="color:#555">${esc(i.personalization)}</span>` : ""}</li>`).join("")}</ul>
+<p style="margin:24px 0"><a href="${esc(d.resumeUrl)}" style="display:inline-block;background:${shop.color};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Reprendre ma commande</a></p>
+<p style="font-size:13px;color:#555">Ceci est un rappel unique. <a href="${esc(d.unsubscribeUrl)}" style="color:#555">Ne plus recevoir de rappel</a></p>`, shop)
+  return { subject, html, text }
+}

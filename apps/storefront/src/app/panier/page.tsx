@@ -15,13 +15,23 @@ const Removed = ({ titles }: { titles?: string[] }) => titles?.length ? (
     {titles.length > 1 ? "Ces articles ne sont plus en vente et ont été retirés" : "Cet article n'est plus en vente et a été retiré"} de votre panier : <strong>{titles.join(", ")}</strong>.
   </p>) : null
 
-export default async function CartPage({ searchParams }: { searchParams: Promise<{ retire?: string }> }) {
-  const { retire } = await searchParams
+// Retour depuis le lien du rappel de panier (SLZ-7)
+const Resumed = ({ state }: { state?: string }) => state === "ok"
+  ? <p role="status" className="mb-6 rounded-[8px] border border-line bg-white p-4 text-sm">Votre panier est de retour, tel que vous l'aviez laissé.</p>
+  : state === "commandee"
+    ? <p role="status" className="mb-6 rounded-[8px] border border-line bg-white p-4 text-sm">Cette commande a déjà été passée : merci ! Vous pouvez la <Link href="/suivi" className="link">suivre ici</Link>.</p>
+    : state === "expiree"
+      ? <p role="status" className="mb-6 rounded-[8px] border border-line bg-white p-4 text-sm">Ce lien n'est plus valable : votre ancien panier n'a pas pu être retrouvé.</p>
+      : null
+
+export default async function CartPage({ searchParams }: { searchParams: Promise<{ retire?: string; reprise?: string }> }) {
+  const { retire, reprise } = await searchParams
   const cart = await getCart()
   if (cart && retire && !cart.removed) cart.removed = [retire.slice(0, 300)]
   if (!cart || cart.items.length === 0) {
     return (
       <section className="py-16 text-center">
+        <Resumed state={reprise} />
         <Removed titles={cart?.removed ?? (retire ? [retire.slice(0, 300)] : undefined)} />
         <h1 className="text-3xl font-bold">Votre panier est vide</h1>
         <p className="mt-3 text-muted">{"Commencez par le coffret : écrivez le prénom, l'aperçu vous montre la broderie."}</p>
@@ -41,6 +51,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
+      <Resumed state={reprise} />
       <Removed titles={cart.removed} />
       <h1 className="text-4xl font-bold">Votre panier</h1>
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">

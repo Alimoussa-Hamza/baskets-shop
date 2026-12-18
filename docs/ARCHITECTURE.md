@@ -178,6 +178,12 @@ Depuis le 12/12/2026, la boutique est **SILAZ** : cadeaux de naissance brodés a
 - Routes : `POST /store/review-invitation`, `POST /store/reviews` (10/min/IP), `GET /store/products/:id/reviews` (avis publiés et moyenne, jamais l'e-mail ni la commande) ; admin `GET /admin/reviews`, `POST /admin/reviews/:id` (publier / refuser avec motif, cache boutique vidé), `POST /admin/orders/:id/review-invitation`. Écran admin « Avis clients ».
 - Boutique : section `#avis` de la fiche (moyenne, avis datés, « Achat vérifié »), note sous le titre, AggregateRating ; page `/avis-clients` (charte : contrôle, délai, motifs de refus, aucune contrepartie — art. L111-7-2 et D111-17 du Code de la consommation).
 
+**Relance du panier abandonné (SLZ-7, 18/12/2026)** : tâche `jobs/abandoned-carts.ts` toutes les 15 minutes, paniers inactifs depuis 3 à 48 h, avec e-mail saisi à l'étape 1 (mention sous le champ), non commandés, jamais relancés (`metadata.reminder_sent_at`, posé avant l'envoi), adresse non désinscrite, sans commande passée depuis avec la même adresse. Règles pures dans `lib/reminder-rules.ts` (testées), envoi dans `lib/abandoned-cart.ts`.
+- E-mail : articles et personnalisations, « Reprendre ma commande » (`/panier/reprendre?c=`, lien signé 7 jours, rattache le panier au navigateur, même sur un autre appareil), « Ne plus recevoir de rappel » (`/desabonnement?t=`, signé 1 an, confirmé par un bouton ; module `reminder`, liste d'exclusion). Aucun pixel de suivi.
+- Liens signés génériques : `lib/signed-link.ts` (usage inclus dans la signature : un lien de reprise ne sert pas à désinscrire).
+- Recette : `POST /admin/abandoned-carts/run` envoie le rappel d'un panier sans attendre 3 h (refusé si `APP_ENV=production`).
+- Corrigé au passage : l'e-mail n'était pas prérempli quand on revenait sur la commande (`+email` manquait dans `CART_FIELDS`).
+
 Reste de l'étape 4 : WCAG 2.1 AA (focus visible et lien d'évitement déjà posés), facturation électronique selon le calendrier 2026-2027 (**à vérifier sur impots.gouv.fr**, dépend du statut juridique).
 
 ## 11. Écarts et risques

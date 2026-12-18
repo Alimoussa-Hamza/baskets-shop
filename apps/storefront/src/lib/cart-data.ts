@@ -31,7 +31,7 @@ export type Order = {
 }
 
 export const CART_FIELDS =
-  "*items,*items.product,*shipping_methods,*shipping_address,+item_total,+total,+tax_total,+shipping_total,+discount_total"
+  "+email,*items,*items.product,*shipping_methods,*shipping_address,+item_total,+total,+tax_total,+shipping_total,+discount_total"
 
 export async function getCart(): Promise<Cart | null> {
   const id = (await cookies()).get(CART_COOKIE)?.value

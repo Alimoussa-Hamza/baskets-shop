@@ -115,6 +115,7 @@ export default defineConfig({
       : []),
     { resolve: "./src/modules/withdrawal" },
     { resolve: "./src/modules/invoice" },
+    { resolve: "./src/modules/reminder" },
     { resolve: "./src/modules/review" },
     { resolve: "./src/modules/size-guide" },
     { resolve: "./src/modules/supplier" },

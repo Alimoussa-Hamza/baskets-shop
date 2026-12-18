@@ -21,6 +21,7 @@ const rateLimit = limitWith(createLimiter(10, 60_000)) // 10 requêtes / minute 
 const trackRateLimit = limitWith(createLimiter(10, 60_000)) // suivi de commande : compteur séparé de la rétractation
 const invoiceRateLimit = limitWith(createLimiter(5, 60_000)) // renvoi de facture par e-mail
 const reviewRateLimit = limitWith(createLimiter(10, 60_000)) // avis : lien d'invitation et dépôt
+const recoveryRateLimit = limitWith(createLimiter(10, 60_000)) // liens du rappel de panier
 const contactRateLimit = limitWith(createLimiter(5, 60_000)) // formulaire de contact
 const cartRateLimit = limitWith(createLimiter(30, 60_000)) // ajouts personnalisés : un client tape plusieurs prénoms
 
@@ -83,6 +84,9 @@ export const CreateReviewSchema = z.object({
   author_name: z.string().max(200),
 })
 export const ModerateReviewSchema = z.object({ action: z.enum(["approve", "reject"]), reason: z.string().max(40).optional() })
+
+export const LinkTokenSchema = z.object({ token: z.string().min(20).max(600) })
+export const RunReminderSchema = z.object({ cart_id: z.string().max(64) })
 
 export const OrderStatusSchema = z.object({
   order_display_id: z.number().int().positive(),
@@ -160,6 +164,9 @@ export default defineMiddlewares({
     { matcher: "/store/review-invitation", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(ReviewInvitationSchema)] },
     { matcher: "/store/reviews", method: "POST", middlewares: [reviewRateLimit, validateAndTransformBody(CreateReviewSchema)] },
     { matcher: "/admin/reviews/:id", method: "POST", middlewares: [validateAndTransformBody(ModerateReviewSchema)] },
+    { matcher: "/store/cart-recovery", method: "POST", middlewares: [recoveryRateLimit, validateAndTransformBody(LinkTokenSchema)] },
+    { matcher: "/store/reminders/unsubscribe", method: "POST", middlewares: [recoveryRateLimit, validateAndTransformBody(LinkTokenSchema)] },
+    { matcher: "/admin/abandoned-carts/run", method: "POST", middlewares: [validateAndTransformBody(RunReminderSchema)] },
     { matcher: "/store/order-invoice", method: "POST", middlewares: [invoiceRateLimit, validateAndTransformBody(OrderStatusSchema)] },
     { matcher: "/store/contact", method: "POST", middlewares: [contactRateLimit, validateAndTransformBody(ContactSchema)] },
     { matcher: "/store/order-status", method: "POST", middlewares: [trackRateLimit, validateAndTransformBody(OrderStatusSchema)] },

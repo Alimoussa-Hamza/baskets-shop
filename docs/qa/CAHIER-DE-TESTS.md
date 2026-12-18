@@ -1,6 +1,6 @@
 # Cahier de tests – SILAZ, maison de naissance
 
-Version 2.6 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
+Version 2.7 – 18/12/2026. Périmètre : boutique SILAZ `http://localhost:8000` (Next.js, `npm run dev` dans `apps/storefront`) et backend Medusa `http://localhost:9000`.
 
 Chaque cas porte un identifiant. Le même identifiant est le nom du test automatisé : `e2e/qa/cahier.spec.ts` (sections 1 à 7) et `e2e/qa/personnalisation.spec.ts` (section 8). Les tests s'exécutent dans un navigateur visible : le curseur se déplace, clique et tape comme un client.
 
@@ -144,6 +144,18 @@ Fichier `e2e/qa/mesure.spec.ts`. Prérequis : `docker compose --profile matomo u
 | MES-02 | Avec accord | « Gérer mes cookies », cocher « Mesure d'audience », fiche avec `?prenom=`, ajout, commande complète, recharger la confirmation | Pages vues sans paramètres (le prénom ne part jamais) ; événements Panier/Ajout, Commande/Début, Paiement, Confirmée ; commande e-commerce une seule fois ; aucun e-mail, nom, adresse ni téléphone envoyé ; visite visible dans Matomo | P1 |
 | MES-03 | Retrait de l'accord | Décocher « Mesure d'audience » | Page rechargée, cookies `_pk_*` supprimés, plus aucune requête | P1 (CNIL) |
 
+## 10. Relance du panier abandonné (SLZ-7)
+
+Fichier `e2e/qa/relance.spec.ts` (admin requis). Le rappel part normalement 3 h après la dernière activité ; la recette le déclenche tout de suite par `POST /admin/abandoned-carts/run` (refusé quand `APP_ENV=production`), avec toutes les autres règles.
+
+| ID | Cas | Étapes | Résultat attendu | Prio |
+|---|---|---|---|---|
+| RELANCE-01 | Abandon | Coffret brodé « Inès », étape 1 de la commande, puis abandon | Mention du rappel visible sous l'e-mail avant saisie ; un seul e-mail « Votre panier vous attend » avec le prénom, lien de reprise et de désinscription ; second déclenchement : « déjà-relancé » | P1 |
+| RELANCE-02 | Reprise sur un autre appareil | Ouvrir le lien de reprise sur un téléphone neuf | « Votre panier est de retour », « Prénom : Inès », même panier | P1 |
+| RELANCE-03 | Désinscription | Ouvrir le lien, puis « Ne plus recevoir de rappel » ; nouveau panier avec la même adresse | Ouvrir le lien ne désinscrit pas ; après confirmation, plus aucun rappel (« désinscrit ») | P1 (CNIL) |
+| RELANCE-04 | Commande passée | Terminer la commande, puis déclencher et rouvrir le lien | Pas de rappel (« commandé ») ; le lien affiche « Cette commande a déjà été passée » ; e-mail prérempli au retour sur la commande | P1 |
+| RELANCE-05 | Sécurité | Lien de reprise modifié ; route d'envoi sans connexion admin | « Ce lien n'est plus valable » ; 401 | P1 |
+
 ## Hors périmètre automatisé (à faire à la main)
 
 - Rendu Safari et Firefox réels.
@@ -157,6 +169,7 @@ Les exécutions antérieures au 12/12/2026 concernent la boutique précédente :
 
 | Date | Version | Résultat | Remarques |
 |---|---|---|---|
+| 18/12/2026 | 2.7 | **59/59 réussis** (boutique 41 + personnalisation 10 + mesure 3 + relance 5) | e2e 5/5 ; unitaires 58/58 |
 | 18/12/2026 | 2.6 | **54/54 réussis** (boutique 41 dont AVIS-01 à 04 + personnalisation 10 + mesure 3) | e2e 5/5 ; unitaires 52/52 ; un passage précédent : 1 échec non reproduit (limites anti-abus sollicitées juste avant) |
 | 18/12/2026 | 2.5 | **50/50 réussis** (boutique 37 dont FACT-01 à 03 + personnalisation 10 + mesure 3) | e2e 5/5, webhooks Stripe signés sans erreur ; unitaires 49/49 ; 8 émissions simultanées : numéros 1 à 9 sans trou ni doublon |
 | 18/12/2026 | 2.4 | **47/47 réussis** (boutique 34 + personnalisation 10 + mesure 3, vérifiée dans Matomo) | e2e 5/5 |

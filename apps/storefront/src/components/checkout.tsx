@@ -92,7 +92,7 @@ export function Checkout({ initial, total, testPayment, stripeKey, delivery }: {
         {step === 1 && (
           <form onSubmit={submitContact} className="mt-6 space-y-4" noValidate>
             <div><label className="label" htmlFor="email">Adresse e-mail</label><input id="email" className="field" type="email" autoComplete="email" required value={c.email} onChange={set("email")} />
-              <p className="mt-1 text-xs text-muted">Pour le suivi de votre commande uniquement.</p></div>
+              <p className="mt-1 text-xs text-muted">Pour le suivi de votre commande. Si vous ne la terminez pas, nous vous enverrons un seul rappel, que vous pourrez refuser en un clic.</p></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className="label" htmlFor="fn">Prénom</label><input id="fn" className="field" autoComplete="given-name" required value={c.first_name} onChange={set("first_name")} /></div>
               <div><label className="label" htmlFor="ln">Nom</label><input id="ln" className="field" autoComplete="family-name" required value={c.last_name} onChange={set("last_name")} /></div>
